@@ -300,7 +300,10 @@ export class ScriptureListRenderer {
 			normalizedLines.push(nextLine);
 		}
 
-		return normalizedLines.join('\n');
+		// Keep blank lines at the end while the user is adding a reference.
+		// Removing them moves the editor cursor onto the closing fence.
+		const trailingNewlines = source.match(/\n+$/)?.[0] ?? '';
+		return normalizedLines.join('\n') + trailingNewlines;
 	}
 
 	private mapSourceLinesToReferences(source: string, processedReferences: ProcessedReference[]): SourceLineReference[] {

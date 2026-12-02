@@ -94,6 +94,7 @@ export interface ScriptureSettings {
 	verseNumberDisplayMode: 'first' | 'all';
 	bibleNoteTabTitleMode: 'never' | 'duplicates-only' | 'always';
 	sidebarDefaultTranslation: string;
+	openScriptureLinksInSidebar: boolean;
 	lastSidebarState: ScriptureSidebarState | null;
 }
 
@@ -120,6 +121,7 @@ export const DEFAULT_SETTINGS: ScriptureSettings = {
 	verseNumberDisplayMode: 'first',
 	bibleNoteTabTitleMode: 'duplicates-only',
 	sidebarDefaultTranslation: '',
+	openScriptureLinksInSidebar: false,
 	lastSidebarState: null
 };
 

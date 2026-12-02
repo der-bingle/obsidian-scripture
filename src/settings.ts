@@ -164,6 +164,16 @@ export class ScriptureSettingTab extends PluginSettingTab {
 		this.displayHeading(containerEl, 'Scripture sidebar');
 
 		new Setting(containerEl)
+			.setName('Open Scripture links in sidebar')
+			.setDesc('Open chapter-note links in the sidebar on click or tap. Modifier-click and middle-click keep native note opening.')
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.openScriptureLinksInSidebar)
+				.onChange(async value => {
+					this.plugin.settings.openScriptureLinksInSidebar = value;
+					await this.plugin.saveSettings();
+				}));
+
+		new Setting(containerEl)
 			.setName('Default sidebar translation')
 			.setDesc('Translation used by the first sidebar and contextual chapter command when no sidebar is open')
 			.addDropdown(dropdown => {

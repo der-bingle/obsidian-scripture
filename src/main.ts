@@ -22,6 +22,7 @@ import { SCRIPTURE_SIDEBAR_VIEW_TYPE, ScriptureSidebarView } from './scripture-s
 import { parseScriptureSidebarUriRequest } from './scripture-sidebar-uri';
 import { orderTranslations } from './translation-order';
 import { convertScriptureReferencesToLinks } from './scripture-reference-links';
+import { registerScriptureLinkInterceptor } from './scripture-link-interceptor';
 
 interface AppWithPlugins extends App {
 	plugins: {
@@ -50,6 +51,8 @@ export default class Scripture extends Plugin {
 		this.verseDisplayManager = new BibleVerseDisplayManager(this.app, this.settings);
 		this.chapterNavigator = new BibleChapterNavigator(this.app, this.settings);
 		this.bibleNoteTitleManager = new BibleNoteTitleManager(this.app, this.settings);
+		registerScriptureLinkInterceptor(this, this.app, () => this.settings,
+			target => this.openSidebarNavigationTarget(target));
 
 		this.registerView(SCRIPTURE_SIDEBAR_VIEW_TYPE, leaf => new ScriptureSidebarView(
 			leaf,

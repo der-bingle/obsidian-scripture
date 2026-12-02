@@ -29,6 +29,7 @@ export const migrateStoredSettings = (
 
 	const settings: ScriptureSettings = { ...DEFAULT_SETTINGS, ...currentSettings };
 	let didMigrate = false;
+	settings.openScriptureLinksInSidebar = loaded.openScriptureLinksInSidebar === true;
 
 	if (loaded.referenceFormat && !loaded.calloutReferenceFormat) {
 		settings.calloutReferenceFormat = loaded.referenceFormat;
