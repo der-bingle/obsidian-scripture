@@ -1,16 +1,16 @@
 # Graph Report - scripture  (2026-12-09)
 
 ## Corpus Check
-- 60 files · ~32,732 words
+- 64 files · ~33,479 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 625 nodes · 1317 edges · 27 communities (20 shown, 7 thin omitted)
+- 633 nodes · 1343 edges · 29 communities (20 shown, 9 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 6 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e68339eb`
+- Built from commit: `a092f6e5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,8 +27,10 @@
 - [[_COMMUNITY_Bible data loading|Bible data loading]]
 - [[_COMMUNITY_Scripture linking|Scripture linking]]
 - [[_COMMUNITY_AGENTS architecture guide|AGENTS architecture guide]]
+- [[_COMMUNITY_Community 12|Community 12]]
 - [[_COMMUNITY_Reference input suggest|Reference input suggest]]
 - [[_COMMUNITY_TypeScript config|TypeScript config]]
+- [[_COMMUNITY_Community 15|Community 15]]
 - [[_COMMUNITY_Settings tab UI|Settings tab UI]]
 - [[_COMMUNITY_Plugin manifest|Plugin manifest]]
 - [[_COMMUNITY_Note switcher modal|Note switcher modal]]
@@ -45,13 +47,13 @@
 ## God Nodes (most connected - your core abstractions)
 1. `Scripture` - 63 edges
 2. `ScriptureListRenderer` - 59 edges
-3. `ScriptureSidebarView` - 47 edges
-4. `BibleTranslation` - 43 edges
-5. `ScriptureSettings` - 36 edges
+3. `ScriptureSidebarView` - 45 edges
+4. `BibleTranslation` - 44 edges
+5. `ScriptureSettings` - 37 edges
 6. `BibleVerse` - 29 edges
 7. `CalloutFormatter` - 27 edges
-8. `ScriptureModal` - 23 edges
-9. `BibleDataLoader` - 22 edges
+8. `BibleDataLoader` - 23 edges
+9. `ScriptureModal` - 23 edges
 10. `BibleNoteTitleManager` - 19 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -69,35 +71,35 @@
 ## Import Cycles
 - None detected.
 
-## Communities (27 total, 7 thin omitted)
+## Communities (29 total, 9 thin omitted)
 
 ### Community 0 - "Scripture list rendering"
 Cohesion: 0.05
 Nodes (24): ParsedScriptureListEntry, parseScriptureListInput(), CodeBlockCursorTarget, createScriptureListRenderContext(), escapeRegExp(), MarkdownViewWithSetMode, parseReferenceAndTranslationFromTranslations(), ScriptureListAction (+16 more)
 
 ### Community 1 - "Chapter navigator"
-Cohesion: 0.09
-Nodes (27): getBibleNoteChapterReference(), AppWithPlugins, registerScriptureLinkInterceptor(), getScriptureLinkVerse(), isPlainScriptureClick(), cloneScriptureSidebarState(), createInstanceId(), createScriptureSidebarState() (+19 more)
+Cohesion: 0.60
+Nodes (3): isTrue(), parseScriptureSidebarUriRequest(), ScriptureSidebarUriRequest
 
 ### Community 2 - "Plugin core Scripture"
 Cohesion: 0.06
-Nodes (20): BibleChapterNavigator, TranslationOption, TranslationSelectorModal, BibleLeafInfo, BibleNoteTitleManager, ManagedLeafTitle, BibleNoteChapterReference, BibleNoteInfo (+12 more)
+Nodes (28): BibleChapterNavigator, TranslationOption, TranslationSelectorModal, BibleLeafInfo, ManagedLeafTitle, BibleNoteChapterReference, BibleNoteInfo, getBibleNoteChapterKey() (+20 more)
 
 ### Community 3 - "Bible note titles"
-Cohesion: 0.09
-Nodes (4): ScriptureSidebarView, BibleBook, BibleChapter, BibleVerseData
+Cohesion: 0.10
+Nodes (3): ScriptureSidebarView, BibleBook, BibleChapter
 
 ### Community 4 - "Callout formatting"
 Cohesion: 0.11
-Nodes (16): CalloutFormatter, InsertionTarget, buildEnglishAbbrevMap(), formatChapterDisplay(), formatPassageReferenceDisplay(), formatReferenceDisplay(), getBookDisplayName(), getEnglishAbbreviation() (+8 more)
+Nodes (17): CalloutFormatter, InsertionTarget, buildEnglishAbbrevMap(), formatChapterDisplay(), formatPassageReferenceDisplay(), formatReferenceDisplay(), getBookDisplayName(), getEnglishAbbreviation() (+9 more)
 
 ### Community 5 - "Sidebar view UI"
-Cohesion: 0.09
-Nodes (4): Scripture, ScriptureAPI, ScriptureCalloutOptions, ScriptureCalloutResult
+Cohesion: 0.06
+Nodes (21): AppWithPlugins, Scripture, registerScriptureHover(), ScriptureNoteSuggestion, cloneScriptureSidebarState(), createInstanceId(), createScriptureSidebarState(), getScriptureSidebarNavigationTarget() (+13 more)
 
 ### Community 6 - "Docs and concepts"
 Cohesion: 0.11
-Nodes (30): getDefaultNoteTranslation(), getEffectiveLinkingStrategy(), getNoteTranslations(), getRequestedNoteTranslation(), getScriptureNoteTitle(), joinVaultPath(), LinkpathResolver, resolveExistingScriptureTarget() (+22 more)
+Nodes (29): getDefaultNoteTranslation(), getEffectiveLinkingStrategy(), getNoteTranslations(), getRequestedNoteTranslation(), getScriptureNoteTitle(), joinVaultPath(), LinkpathResolver, resolveExistingScriptureTarget() (+21 more)
 
 ### Community 7 - "Main and sidebar state"
 Cohesion: 0.06
@@ -136,8 +138,8 @@ Cohesion: 0.40
 Nodes (4): Compatibility and verification, Decided behavior, Implementation checklist, Scripture Sidebar Implementation Plan
 
 ### Community 22 - "Passage reference types"
-Cohesion: 0.08
-Nodes (26): BibleDataLoader, BibleDataValidationResult, invalid(), isBibleData(), isNonEmptyString(), isNonNegativeInteger(), isPositiveInteger(), isRecord() (+18 more)
+Cohesion: 0.09
+Nodes (29): BibleDataLoader, BibleDataValidationResult, invalid(), isBibleData(), isNonEmptyString(), isNonNegativeInteger(), isPositiveInteger(), isRecord() (+21 more)
 
 ### Community 23 - "Claude instructions"
 Cohesion: 0.50
@@ -150,22 +152,22 @@ Nodes (17): Commands, Configuration, Contributing and releases, Development, Fea
 ## Knowledge Gaps
 - **126 isolated node(s):** `id`, `name`, `version`, `minAppVersion`, `description` (+121 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ScriptureListRenderer` connect `Scripture list rendering` to `Chapter navigator`, `Plugin core Scripture`, `Callout formatting`, `Passage reference types`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
-- **Why does `Scripture` connect `Sidebar view UI` to `Chapter navigator`, `Plugin core Scripture`, `Callout formatting`, `TypeScript config`, `Passage reference types`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
-- **Why does `ScriptureSidebarView` connect `Bible note titles` to `Chapter navigator`, `Scripture linking`, `Sidebar view UI`, `Passage reference types`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+- **Why does `ScriptureListRenderer` connect `Scripture list rendering` to `Plugin core Scripture`, `Callout formatting`, `Sidebar view UI`, `Passage reference types`?**
+  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+- **Why does `Scripture` connect `Sidebar view UI` to `Plugin core Scripture`, `Callout formatting`, `Community 12`, `TypeScript config`, `Passage reference types`?**
+  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+- **Why does `ScriptureSidebarView` connect `Bible note titles` to `Scripture linking`, `Sidebar view UI`, `Passage reference types`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **What connects `id`, `name`, `version` to the rest of the system?**
   _132 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Scripture list rendering` be split into smaller, more focused modules?**
   _Cohesion score 0.05058717253839205 - nodes in this community are weakly interconnected._
-- **Should `Chapter navigator` be split into smaller, more focused modules?**
-  _Cohesion score 0.08758503401360544 - nodes in this community are weakly interconnected._
 - **Should `Plugin core Scripture` be split into smaller, more focused modules?**
-  _Cohesion score 0.056051587301587304 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05505952380952381 - nodes in this community are weakly interconnected._
+- **Should `Bible note titles` be split into smaller, more focused modules?**
+  _Cohesion score 0.09634146341463415 - nodes in this community are weakly interconnected._
