@@ -1,5 +1,6 @@
+import { renderScripturePassage } from './scripture-passage-renderer';
 import { ItemView, Menu, Notice, WorkspaceLeaf, setIcon } from 'obsidian';
-import type { BibleBook, BibleChapter, BibleData, BibleTranslation, BibleVerseData, ScriptureSettings, ScriptureSidebarSide, ScriptureSidebarState } from './types';
+import type { BibleBook, BibleChapter, BibleData, BibleTranslation, ScriptureSettings, ScriptureSidebarSide, ScriptureSidebarState } from './types';
 import { BibleDataLoader } from './bible-data-loader';
 import { createScriptureSidebarState, getScriptureSidebarNavigationTarget, parseScriptureSidebarState } from './scripture-sidebar-state';
 import type { ScriptureSidebarNavigationTarget } from './scripture-sidebar-state';
@@ -233,7 +234,7 @@ export class ScriptureSidebarView extends ItemView {
 		const readingEl = this.contentEl.createDiv({ cls: ['scripture-sidebar-reading', this.getVerseNumberDisplayClass()] });
 		this.readingEl = readingEl;
 		const readingContent = readingEl.createDiv({ cls: 'scripture-sidebar-reading-content' });
-		this.renderVerses(readingContent, chapter.verses);
+		renderScripturePassage(readingContent, chapter.verses);
 		this.scrollPastEndEl = readingEl.createDiv({
 			cls: 'scripture-sidebar-scroll-past-end',
 			attr: { 'aria-hidden': 'true' },
@@ -466,48 +467,6 @@ export class ScriptureSidebarView extends ItemView {
 			this.resetAnchor(target.chapter);
 			this.markUsed();
 			void this.render(false);
-		});
-	}
-
-	private renderVerses(container: HTMLElement, verses: BibleVerseData[]): void {
-		let proseBlock: HTMLParagraphElement | null = null;
-		let poetryBlock: HTMLElement | null = null;
-		for (const verse of verses) {
-			if (verse.poetry) {
-				proseBlock = null;
-				if (!poetryBlock || verse.newParagraph) {
-					poetryBlock = container.createDiv({ cls: 'scripture-sidebar-poetry' });
-				}
-				const verseEl = poetryBlock.createDiv({
-					cls: 'scripture-sidebar-verse scripture-sidebar-poetry-line',
-					attr: { 'data-scripture-verse': String(verse.verse) },
-				});
-				this.renderVerseContent(verseEl, verse, true);
-				continue;
-			}
-
-			poetryBlock = null;
-			if (!proseBlock || verse.newParagraph) {
-				proseBlock = container.createEl('p', { cls: 'scripture-sidebar-paragraph' });
-			}
-			const verseEl = proseBlock.createSpan({
-				cls: 'scripture-sidebar-verse',
-				attr: { 'data-scripture-verse': String(verse.verse) },
-			});
-			this.renderVerseContent(verseEl, verse, false);
-			proseBlock.appendText(' ');
-		}
-	}
-
-	private renderVerseContent(container: HTMLElement, verse: BibleVerseData, breakLines: boolean): void {
-		container.createEl('sup', { text: String(verse.verse) });
-		verse.content.forEach((line, index) => {
-			if (index > 0) container.createEl('br');
-			if (breakLines) {
-				container.createSpan({ text: line });
-			} else {
-				container.appendText(line);
-			}
 		});
 	}
 

@@ -1057,3 +1057,41 @@ body:not(.bible-text-justify) .bible .cm-line {
 .scripture-copy-button.is-copied {
     color: var(--text-success);
 }
+
+/* Scripture link hover previews */
+.hover-popover.scripture-hover {
+	width: min(440px, 90vw);
+	max-height: min(480px, 70vh);
+	overflow-y: auto;
+}
+
+.scripture-hover-content {
+	padding: 16px 20px;
+	font-size: var(--font-text-size);
+	line-height: var(--line-height-normal);
+}
+
+.scripture-hover-reference {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	margin-bottom: 12px;
+}
+
+.scripture-hover-passage.scripture-sidebar-reading {
+	--scripture-sidebar-gutter-width: 1.25em;
+	--scripture-sidebar-poetry-indent: 0;
+	padding: 0;
+	overflow: visible;
+	font-family: var(--scripture-sidebar-text-font);
+	line-height: var(--scripture-sidebar-line-height);
+}
+
+.scripture-hover-passage .scripture-sidebar-paragraph {
+	text-align: left;
+	text-justify: auto;
+}
+
+.scripture-hover-passage.bible-numbers-none {
+	--scripture-sidebar-gutter-width: 0;
+}

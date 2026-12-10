@@ -23,6 +23,7 @@ import { parseScriptureSidebarUriRequest } from './scripture-sidebar-uri';
 import { orderTranslations } from './translation-order';
 import { convertScriptureReferencesToLinks } from './scripture-reference-links';
 import { registerScriptureLinkInterceptor } from './scripture-link-interceptor';
+import { registerScriptureHover } from './scripture-hover';
 
 interface AppWithPlugins extends App {
 	plugins: {
@@ -53,6 +54,8 @@ export default class Scripture extends Plugin {
 		this.bibleNoteTitleManager = new BibleNoteTitleManager(this.app, this.settings);
 		registerScriptureLinkInterceptor(this, this.app, () => this.settings,
 			target => this.openSidebarNavigationTarget(target));
+
+		registerScriptureHover(this, this.app, this.dataLoader, () => this.settings, () => this.getSidebarTranslation());
 
 		this.registerView(SCRIPTURE_SIDEBAR_VIEW_TYPE, leaf => new ScriptureSidebarView(
 			leaf,
