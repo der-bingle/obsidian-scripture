@@ -1,27 +1,12 @@
-import { HoverPopover, editorInfoField, editorLivePreviewField, parseLinktext } from 'obsidian';
+import { getHoverLink } from './scripture-editor-link';
+import { HoverPopover, parseLinktext } from 'obsidian';
 import type { App, HoverParent, Plugin } from 'obsidian';
-import { EditorView } from '@codemirror/view';
 import { getBibleNoteChapterReference } from './bible-note-utils';
 import { getScriptureLinkVerse } from './scripture-link-routing';
 import { renderScripturePassage } from './scripture-passage-renderer';
 import { getScriptureHoverRange } from './scripture-hover-reference';
 import type { BibleDataLoader } from './bible-data-loader';
 import type { BibleTranslation, ScriptureSettings } from './types';
-
-// Resolve editor links against the current document, including folded aliases.
-const getEditorLink = (app: App, element: HTMLElement): { linktext: string; sourcePath: string } | null => {
-	const view = EditorView.findFromDOM(element);
-	if (!view?.state.field(editorLivePreviewField, false)) return null;
-	const info = view.state.field(editorInfoField, false);
-	if (!info?.file) return null;
-	const position = view.posAtDOM(element);
-	const link = app.metadataCache.getFileCache(info.file)?.links?.find(candidate =>
-		position >= candidate.position.start.offset && position < candidate.position.end.offset
-		&& candidate.position.end.offset <= view.state.doc.length
-		&& view.state.sliceDoc(candidate.position.start.offset, candidate.position.end.offset) === candidate.original);
-	if (link) return { linktext: link.link, sourcePath: info.file.path };
-	return null;
-};
 
 // Show translation data in a native popover before the empty chapter-note preview runs.
 export const registerScriptureHover = (
@@ -42,12 +27,8 @@ export const registerScriptureHover = (
 			if (!(element instanceof document.defaultView!.HTMLElement)) return;
 			const target = element.closest<HTMLElement>('a.internal-link, .cm-hmd-internal-link');
 			if (!target || target.closest('.scripture-hover')) return;
-			const reading = target.closest('.markdown-preview-view');
-			const leaf = app.workspace.getLeavesOfType('markdown').find(leaf => leaf.view.containerEl.contains(target));
-			const link = reading
-				? { linktext: target.getAttribute('data-href') || target.getAttribute('href') || '', sourcePath: leaf?.getViewState().state?.file }
-				: getEditorLink(app, target);
-			if (!link || typeof link.sourcePath !== 'string') return;
+			const link = getHoverLink(app, target);
+			if (!link) return;
 			const { path, subpath } = parseLinktext(link.linktext);
 			const file = app.metadataCache.getFirstLinkpathDest(path, link.sourcePath);
 			const chapter = file && getBibleNoteChapterReference(app, getSettings(), file);
@@ -78,7 +59,7 @@ export const registerScriptureHover = (
 					return;
 				}
 				const settings = getSettings();
-				const numbers = settings.verseNumbersVisible ? 'bible-numbers-all' : 'bible-numbers-none';
+				const numbers = settings.verseNumbersVisible ? 'scripture-hover-numbers-visible' : 'bible-numbers-none';
 				const passage = content.createDiv({ cls: ['scripture-hover-passage', 'scripture-sidebar-reading', numbers] });
 				renderScripturePassage(passage, verses);
 			}).catch(error => {
