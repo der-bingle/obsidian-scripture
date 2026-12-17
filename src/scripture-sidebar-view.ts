@@ -1,15 +1,25 @@
 import { renderScripturePassage } from './scripture-passage-renderer';
 import { ItemView, Menu, Notice, WorkspaceLeaf, setIcon } from 'obsidian';
-import type { BibleBook, BibleChapter, BibleData, BibleTranslation, ScriptureSettings, ScriptureSidebarSide, ScriptureSidebarState } from './types';
+import type { BibleBook, BibleChapter, BibleData, BibleVerseData, BibleTranslation, ScriptureSettings, ScriptureSidebarSide, ScriptureSidebarState } from './types';
 import { BibleDataLoader } from './bible-data-loader';
 import { createScriptureSidebarState, getScriptureSidebarNavigationTarget, parseScriptureSidebarState } from './scripture-sidebar-state';
 import type { ScriptureSidebarNavigationTarget } from './scripture-sidebar-state';
 import { resolveScriptureReference } from './verse-lookup';
 import { ScriptureReferenceInputSuggest } from './scripture-reference-input-suggest';
 import { orderTranslations } from './translation-order';
+import { registerSidebarAdd } from './sidebar-add';
+import { createSidebarToolbar } from './sidebar-toolbar';
+import { selectedVerses } from './sidebar-selection';
+import { formatSidebarCopy, plainReference, sidebarListReference } from './sidebar-copy';
+import type { CopyAction } from './sidebar-copy';
+import { resolveScriptureLink } from './scripture-link';
+import { createReadingPreferences } from './sidebar-preferences';
+import { createSidebarHistory } from './sidebar-history';
 import { calculateScrollPastEndSpacerHeight } from './sidebar-scroll-past-end';
 
 export const SCRIPTURE_SIDEBAR_VIEW_TYPE = 'scripture-sidebar';
+
+interface ChapterLink { book: BibleBook; chapter: BibleChapter }
 
 interface ScriptureSidebarCallbacks {
 	getSettings: () => ScriptureSettings;
@@ -22,10 +32,18 @@ export class ScriptureSidebarView extends ItemView {
 	private readonly dataLoader: BibleDataLoader;
 	private readonly callbacks: ScriptureSidebarCallbacks;
 	private state: ScriptureSidebarState;
-	private readingEl: HTMLElement | null = null;
+	private readingEl!: HTMLElement;
+	private preferences!: ReturnType<typeof createReadingPreferences>;
+	private history = createSidebarHistory();
+	private chapter: BibleChapter | null = null;
+	private pendingAnchor = false;
+	private translationButton!: HTMLButtonElement;
+	private actions!: ReturnType<typeof createSidebarToolbar>;
+	private refreshAdd!: () => void;
+	private selection: BibleVerseData[] = [];
 	private scrollPastEndEl: HTMLElement | null = null;
 	private scrollPastEndObserver: ResizeObserver | null = null;
-	private referenceInputEl: HTMLInputElement | null = null;
+	private referenceInputEl!: HTMLInputElement;
 	private referenceSuggest: ScriptureReferenceInputSuggest | null = null;
 	private translationMenu: Menu | null = null;
 	private opened = false;
@@ -62,6 +80,7 @@ export class ScriptureSidebarView extends ItemView {
 	}
 
 	async setState(state: unknown): Promise<void> {
+		this.history = createSidebarHistory();
 		this.state = parseScriptureSidebarState(state, this.callbacks.getSettings(), this.state);
 		if (this.opened) await this.render(false);
 	}
@@ -69,16 +88,41 @@ export class ScriptureSidebarView extends ItemView {
 	protected async onOpen(): Promise<void> {
 		this.opened = true;
 		this.contentEl.addClass('scripture-sidebar-view');
+		const header = this.contentEl.createDiv({ cls: 'scripture-sidebar-toolbar' });
+		this.referenceInputEl = this.createReferenceInput(header);
+		this.readingEl = this.contentEl.createDiv({ cls: 'scripture-sidebar-reading' });
+		this.registerDomEvent(this.readingEl, 'scroll', () => {
+			this.captureScrollAnchor();
+			this.markUsed();
+		});
+		this.actions = createSidebarToolbar(this.contentEl, {
+			back: () => this.travel('back'),
+			forward: () => this.travel('forward'),
+			copy: action => void this.copy(action),
+			clear: () => this.contentEl.ownerDocument.getSelection()?.removeAllRanges(),
+			openFromClipboard: this.callbacks.onOpenFromClipboard,
+		});
+		this.refreshAdd = registerSidebarAdd(this, this.app, this.actions.add, () => {
+			if (!this.chapter?.verses.length) return null;
+			return sidebarListReference(this.state.bookId, this.chapter.chapter, this.selection);
+		});
+		this.registerDomEvent(this.contentEl.ownerDocument, 'selectionchange', () => this.updateSelection());
+		this.preferences = createReadingPreferences(this.contentEl, this.actions.preferences, change => {
+			this.state = { ...this.state, ...change };
+			this.updateVerseDisplay();
+			this.markUsed();
+		});
 		this.registerDomEvent(this.contentEl, 'pointerdown', () => this.markUsed());
 		const ViewResizeObserver = this.contentEl.ownerDocument.defaultView?.ResizeObserver;
 		if (ViewResizeObserver) {
-			this.scrollPastEndObserver = new ViewResizeObserver(() => this.updateScrollPastEnd());
+			this.scrollPastEndObserver = new ViewResizeObserver(() => this.onResize());
 		}
 		await this.render(false);
 	}
 
 	protected onClose(): Promise<void> {
 		this.opened = false;
+		this.renderVersion++;
 		this.scrollPastEndObserver?.disconnect();
 		this.scrollPastEndObserver = null;
 		this.disposeTranslationMenu();
@@ -112,6 +156,8 @@ export class ScriptureSidebarView extends ItemView {
 	}
 
 	async navigateToReference(target: ScriptureSidebarNavigationTarget, translation?: string): Promise<void> {
+		this.captureScrollAnchor();
+		this.history.record(this.state, target);
 		if (translation && this.callbacks.getSettings().translations.some(candidate => candidate.name === translation)) {
 			this.state.translation = translation;
 		}
@@ -129,13 +175,32 @@ export class ScriptureSidebarView extends ItemView {
 
 	updateVerseDisplay(): void {
 		if (!this.readingEl) return;
+		this.captureScrollAnchor();
+		this.preferences.sync(this.state);
+		this.readingEl.style.setProperty('--scripture-sidebar-scale', String(this.state.textScale / 100));
 		this.readingEl.removeClass('bible-numbers-none', 'bible-numbers-first', 'bible-numbers-all');
 		this.readingEl.addClass(this.getVerseNumberDisplayClass());
-		window.requestAnimationFrame(() => this.updateScrollPastEnd());
+		if (this.chapter) {
+			this.pendingAnchor = true;
+			this.onResize();
+		}
+	}
+
+	private travel(direction: 'back' | 'forward'): void {
+		this.captureScrollAnchor();
+		const entry = this.history[direction](this.state);
+		if (!entry) return;
+		this.state = { ...this.state, ...entry };
+		this.markUsed();
+		void this.render(false);
 	}
 
 	onResize(): void {
 		this.updateScrollPastEnd();
+		if (this.pendingAnchor && this.chapter && this.hasReadingLayout()) {
+			this.restoreScrollAnchor(this.chapter);
+			this.pendingAnchor = false;
+		}
 	}
 
 	private markUsed(): void {
@@ -146,9 +211,16 @@ export class ScriptureSidebarView extends ItemView {
 
 	private async render(preserveAnchor: boolean): Promise<void> {
 		if (preserveAnchor) this.captureScrollAnchor();
+		this.chapter = null;
+		this.referenceInputEl.disabled = true;
+		this.actions.link.disabled = true;
+		this.refreshAdd();
+		this.updateSelection();
+		this.actions.back.disabled = !this.history.canGoBack;
+		this.actions.forward.disabled = !this.history.canGoForward;
 		this.scrollPastEndObserver?.disconnect();
 		this.disposeTranslationMenu();
-		this.disposeReferenceSuggest();
+		this.referenceSuggest?.close();
 		const version = ++this.renderVersion;
 		const settings = this.callbacks.getSettings();
 		const translations = orderTranslations(settings.translations, settings.defaultTranslation);
@@ -165,19 +237,19 @@ export class ScriptureSidebarView extends ItemView {
 		}
 
 		this.contentEl.removeAttribute('aria-busy');
-		this.contentEl.empty();
-		this.readingEl = null;
+		this.readingEl.empty();
+		this.readingEl.removeClass('scripture-sidebar-empty');
+		this.updateVerseDisplay();
 		this.scrollPastEndEl = null;
-		this.referenceInputEl = null;
-		const toolbar = this.contentEl.createDiv({ cls: 'scripture-sidebar-toolbar' });
-		const previousNavigation = toolbar.createDiv({
-			cls: 'scripture-sidebar-navigation scripture-sidebar-navigation-previous',
-		});
-		const referenceInput = this.createReferenceInput(toolbar, translations, selectedTranslation);
-		referenceInput.disabled = !selectedTranslation;
-		const nextNavigation = toolbar.createDiv({
-			cls: 'scripture-sidebar-navigation scripture-sidebar-navigation-next',
-		});
+		this.referenceInputEl.disabled = !selectedTranslation;
+		this.referenceInputEl.value = '';
+		this.referenceInputEl.dataset.canonicalReference = '';
+		this.syncReferenceInputSize(this.referenceInputEl);
+		const name = selectedTranslation?.name;
+		this.translationButton.setText(name || 'Translation');
+		this.translationButton.disabled = !name;
+		this.translationButton.setAttribute('aria-label', name ? `Change translation, current ${name}` : 'Choose translation');
+		this.translationButton.title = name ? `Change translation (${selectedTranslation?.fullName || name})` : 'Choose translation';
 
 		if (!selectedTranslation) {
 			this.renderEmpty('No translations are configured. Add a local Bible JSON file in Scripture settings.');
@@ -196,16 +268,12 @@ export class ScriptureSidebarView extends ItemView {
 			return;
 		}
 		this.lastLoadError = '';
-		this.renderLoadedChapter(previousNavigation, nextNavigation, referenceInput, bibleData);
+		this.renderLoadedChapter(bibleData);
 		this.schedulePersist();
 	}
 
-	private renderLoadedChapter(
-		previousNavigation: HTMLElement,
-		nextNavigation: HTMLElement,
-		referenceInput: HTMLInputElement,
-		bibleData: BibleData,
-	): void {
+	private renderLoadedChapter(bibleData: BibleData): void {
+		const referenceInput = this.referenceInputEl;
 		const book = bibleData.books.find(candidate => candidate.id === this.state.bookId) || bibleData.books[0];
 		if (!book) {
 			this.renderEmpty('This translation contains no books.');
@@ -223,49 +291,63 @@ export class ScriptureSidebarView extends ItemView {
 		referenceInput.dataset.canonicalReference = canonicalReference;
 		this.syncReferenceInputSize(referenceInput);
 
-		const chapters = bibleData.books.flatMap(candidateBook => candidateBook.chapters.map(candidateChapter => ({
-			book: candidateBook,
-			chapter: candidateChapter,
-		})));
-		const currentIndex = chapters.findIndex(item => item.book.id === book.id && item.chapter.chapter === chapter.chapter);
-		this.createNavigationButton(previousNavigation, 'Previous chapter', 'chevron-left', chapters[currentIndex - 1], currentIndex <= 0);
-		this.createNavigationButton(nextNavigation, 'Next chapter', 'chevron-right', chapters[currentIndex + 1], currentIndex < 0 || currentIndex >= chapters.length - 1);
-
-		const readingEl = this.contentEl.createDiv({ cls: ['scripture-sidebar-reading', this.getVerseNumberDisplayClass()] });
-		this.readingEl = readingEl;
+		this.chapter = chapter;
+		this.actions.link.disabled = !chapter.verses.length;
+		this.refreshAdd();
+		const readingEl = this.readingEl;
+		const adjacent = this.getAdjacentChapters(bibleData, book, chapter);
+		this.createChapterLinks(adjacent);
 		const readingContent = readingEl.createDiv({ cls: 'scripture-sidebar-reading-content' });
 		renderScripturePassage(readingContent, chapter.verses);
+		this.createChapterLinks(adjacent);
 		this.scrollPastEndEl = readingEl.createDiv({
 			cls: 'scripture-sidebar-scroll-past-end',
 			attr: { 'aria-hidden': 'true' },
 		});
 		this.scrollPastEndObserver?.observe(readingEl);
 		this.scrollPastEndObserver?.observe(readingContent);
-		readingEl.addEventListener('scroll', () => {
-			this.captureScrollAnchor();
-			this.markUsed();
-		});
-		window.requestAnimationFrame(() => {
-			if (this.readingEl !== readingEl) return;
-			this.updateScrollPastEnd();
-			this.restoreScrollAnchor(chapter);
-		});
+		this.pendingAnchor = true;
+		this.onResize();
+		if (this.pendingAnchor) {
+			this.readingEl.win.setTimeout(() => {
+				if (this.opened && this.pendingAnchor) this.onResize();
+			}, 100);
+		}
 	}
 
 	private getVerseNumberDisplayClass(): string {
 		const settings = this.callbacks.getSettings();
-		return !settings.verseNumbersVisible
-			? 'bible-numbers-none'
-			: settings.verseNumberDisplayMode === 'all'
-				? 'bible-numbers-all'
-				: 'bible-numbers-first';
+		const global = settings.verseNumbersVisible ? settings.verseNumberDisplayMode : 'none';
+		return `bible-numbers-${this.state.verseNumbers ?? global}`;
 	}
 
-	private createReferenceInput(
-		toolbar: HTMLElement,
-		translations: BibleTranslation[],
-		selectedTranslation: BibleTranslation | undefined,
-	): HTMLInputElement {
+	private updateSelection(): void {
+		const verses = this.chapter ? selectedVerses(this.readingEl, this.chapter.verses) : [];
+		if (verses.length === this.selection.length && verses[0] === this.selection[0]) return;
+		this.selection = verses;
+		if (verses.length) this.preferences.close();
+		this.actions.setSelection(plainReference(verses));
+	}
+
+	private async copy(action: CopyAction): Promise<void> {
+		if (!this.chapter || (!this.selection.length && action !== 'link')) return;
+		const settings = this.callbacks.getSettings();
+		const { translation } = this.state;
+		try {
+			const value = formatSidebarCopy(action, settings, translation, this.chapter.verses, this.selection);
+			const first = this.selection[0] ?? this.chapter.verses[0];
+			if (first && (action === 'link' || action === 'callout')) {
+				const { warning } = resolveScriptureLink(settings, translation, first.book, first.chapter, first.verse);
+				if (warning) new Notice(warning);
+			}
+			await this.contentEl.win.navigator.clipboard.writeText(value);
+			new Notice('Copied to clipboard');
+		} catch {
+			new Notice('Unable to copy to clipboard');
+		}
+	}
+
+	private createReferenceInput(toolbar: HTMLElement): HTMLInputElement {
 		const form = toolbar.createEl('form', { cls: 'scripture-sidebar-reference-form' });
 		const inputShell = form.createSpan({ cls: 'scripture-sidebar-reference-input-shell' });
 		const input = inputShell.createEl('input', {
@@ -280,7 +362,6 @@ export class ScriptureSidebarView extends ItemView {
 				spellcheck: 'false',
 			},
 		});
-		const translationName = selectedTranslation?.name || 'Translation';
 		const translationControl = form.createSpan({ cls: 'scripture-sidebar-translation-control' });
 		translationControl.createSpan({
 			cls: 'scripture-sidebar-translation-separator',
@@ -289,36 +370,13 @@ export class ScriptureSidebarView extends ItemView {
 		});
 		const translationButton = translationControl.createEl('button', {
 			cls: 'scripture-sidebar-translation',
-			text: translationName,
-			attr: {
-				type: 'button',
-				'aria-label': selectedTranslation
-					? `Change translation, current ${translationName}`
-					: 'Choose translation',
-				'aria-haspopup': 'menu',
-				'aria-expanded': 'false',
-				title: selectedTranslation
-					? `Change translation (${selectedTranslation.fullName || translationName})`
-					: 'Choose translation',
-			},
+			attr: { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
 		});
-		translationButton.disabled = translations.length === 0;
-		const openFromClipboardButton = form.createEl('button', {
-			cls: 'clickable-icon',
-			attr: {
-				type: 'button',
-				'aria-label': 'Open sidebar from clipboard',
-				title: 'Open sidebar from clipboard',
-			},
-		});
-		setIcon(openFromClipboardButton, 'clipboard-paste');
-		this.referenceInputEl = input;
+		this.translationButton = translationButton;
 		translationButton.addEventListener('click', () => {
 			this.referenceSuggest?.close();
-			this.openTranslationMenu(translationButton, translations);
-		});
-		openFromClipboardButton.addEventListener('click', () => {
-			void this.callbacks.onOpenFromClipboard();
+			const settings = this.callbacks.getSettings();
+			this.openTranslationMenu(translationButton, orderTranslations(settings.translations, settings.defaultTranslation));
 		});
 
 		form.addEventListener('submit', event => {
@@ -400,6 +458,7 @@ export class ScriptureSidebarView extends ItemView {
 	}
 
 	private async navigateFromReference(input: string): Promise<void> {
+		if (this.referenceInputEl.disabled) return;
 		const reference = input.trim();
 		if (!reference) {
 			new Notice('Please enter a Scripture reference');
@@ -425,12 +484,8 @@ export class ScriptureSidebarView extends ItemView {
 				return;
 			}
 
-			this.state.bookId = target.bookId;
-			this.state.chapter = target.chapter;
-			this.state.anchorVerse = target.anchorVerse;
-			this.state.anchorOffset = 0;
-			this.markUsed();
-			await this.render(false);
+			this.referenceInputEl.blur();
+			await this.navigateToReference(target);
 		} catch (error) {
 			if (version !== this.renderVersion) return;
 			console.error('Failed to navigate Scripture sidebar reference:', error);
@@ -447,31 +502,44 @@ export class ScriptureSidebarView extends ItemView {
 		});
 	}
 
-	private createNavigationButton(
-		container: HTMLElement,
-		label: string,
-		icon: string,
-		target: { book: BibleBook; chapter: BibleChapter } | undefined,
-		disabled: boolean,
-	): void {
-		const button = container.createEl('button', {
-			cls: 'clickable-icon',
-			attr: { type: 'button', 'aria-label': label, title: label },
-		});
-		setIcon(button, icon);
-		button.disabled = disabled;
-		button.addEventListener('click', () => {
-			if (!target) return;
-			this.state.bookId = target.book.id;
-			this.state.chapter = target.chapter.chapter;
-			this.resetAnchor(target.chapter);
-			this.markUsed();
-			void this.render(false);
-		});
+	private getAdjacentChapters(data: BibleData, book: BibleBook, chapter: BibleChapter) {
+		const index = book.chapters.indexOf(chapter);
+		const adjacent = (step: -1 | 1) => {
+			const neighbor = book.chapters[index + step];
+			if (neighbor) return { book, chapter: neighbor };
+			for (let i = data.books.indexOf(book) + step; data.books[i]; i += step) {
+				const next = data.books[i]!;
+				const edge = next.chapters.at(step === 1 ? 0 : -1);
+				if (edge) return { book: next, chapter: edge };
+			}
+			return null;
+		};
+		return { previous: adjacent(-1), next: adjacent(1) };
+	}
+
+	private createChapterLinks({ previous, next }: { previous: ChapterLink | null; next: ChapterLink | null }): void {
+		if (!previous && !next) return;
+		const row = this.readingEl.createDiv({ cls: 'scripture-sidebar-chapters' });
+		const link = (target: ChapterLink, direction: 'Previous' | 'Next') => {
+			const { book, chapter } = target;
+			const name = `${book.title} ${chapter.chapter}`;
+			const button = row.createEl('button', {
+				cls: 'clickable-icon', attr: { type: 'button', 'aria-label': `${direction} chapter, ${name}` },
+			});
+			if (direction === 'Previous') setIcon(button.createSpan(), 'chevron-left');
+			button.createSpan({ text: name });
+			if (direction === 'Next') {
+				button.addClass('scripture-sidebar-next');
+				setIcon(button.createSpan(), 'chevron-right');
+			}
+			button.addEventListener('click', () => void this.navigateToChapter(book.id, chapter.chapter));
+		};
+		if (previous) link(previous, 'Previous');
+		if (next) link(next, 'Next');
 	}
 
 	private renderEmpty(message: string): void {
-		this.readingEl = this.contentEl.createDiv({ cls: 'scripture-sidebar-reading scripture-sidebar-empty' });
+		this.readingEl.addClass('scripture-sidebar-empty');
 		this.readingEl
 			.createDiv({ cls: 'scripture-sidebar-reading-content' })
 			.createEl('p', { text: message });
@@ -505,13 +573,13 @@ export class ScriptureSidebarView extends ItemView {
 		readingEl.style.setProperty('--scripture-sidebar-scroll-past-end-height', `${spacerHeight}px`);
 	}
 
-	private resetAnchor(chapter: BibleChapter): void {
-		this.state.anchorVerse = chapter.verses[0]?.verse || 1;
-		this.state.anchorOffset = 0;
+	// Obsidian can save and restore view state while the plugin stylesheet is unloaded.
+	private hasReadingLayout(): boolean {
+		return this.readingEl.clientHeight > 0 && this.readingEl.win.getComputedStyle(this.readingEl).overflowY !== 'visible';
 	}
 
 	private captureScrollAnchor(): void {
-		if (!this.readingEl?.isConnected) return;
+		if (!this.chapter || this.pendingAnchor || !this.hasReadingLayout()) return;
 		const verses = Array.from(this.readingEl.querySelectorAll<HTMLElement>('[data-scripture-verse]'));
 		if (verses.length === 0) return;
 		const containerTop = this.readingEl.getBoundingClientRect().top;
@@ -524,6 +592,11 @@ export class ScriptureSidebarView extends ItemView {
 
 	private restoreScrollAnchor(chapter: BibleChapter): void {
 		if (!this.readingEl?.isConnected) return;
+		// Chapter jumps start above the navigation links. History restores the exact offset.
+		if (this.state.anchorVerse === 1 && this.state.anchorOffset === 0) {
+			this.readingEl.scrollTop = 0;
+			return;
+		}
 		const verseNumbers = chapter.verses.map(verse => verse.verse);
 		const targetNumber = verseNumbers.includes(this.state.anchorVerse)
 			? this.state.anchorVerse

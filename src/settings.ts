@@ -1,9 +1,12 @@
-import { App, PluginSettingTab, Setting, Notice, Modal, TextComponent, ButtonComponent, ToggleComponent, normalizePath } from 'obsidian';
+import { App, PluginSettingTab, Setting, Notice } from 'obsidian';
 import type { ScriptureSettings, BibleTranslation, ReferenceFormat, InsertScriptureFormat } from './types';
 import { BibleDataLoader } from './bible-data-loader';
-import { FileSuggest, FolderSuggest } from './file-suggest';
+import { TranslationModal } from './translation-modal';
+import { changeTranslation } from './translation-settings';
+import { getNoteEnabledTranslations } from './bible-note-utils';
 import type Scripture from './main';
 import { orderTranslations } from './translation-order';
+import { listSourceFormat } from './scripture-list-normalization';
 
 export class ScriptureSettingTab extends PluginSettingTab {
 	private plugin: Scripture;
@@ -50,29 +53,7 @@ export class ScriptureSettingTab extends PluginSettingTab {
 			.addButton(button => button
 				.setButtonText('Add translation')
 				.setCta()
-				.onClick(() => {
-					new TranslationModal(this.app, null, async (translation) => {
-						// Validate the translation
-						const validation = await this.dataLoader.validateTranslation(translation);
-						if (!validation.isValid) {
-							new Notice(`Error: ${validation.errorMessage}`);
-							return;
-						}
-
-						// Add to settings
-						this.plugin.settings.translations.push(translation);
-						
-						// Set as default if it's the first one
-						if (this.plugin.settings.translations.length === 1) {
-							this.plugin.settings.defaultTranslation = translation.name;
-							this.plugin.settings.sidebarDefaultTranslation = translation.name;
-						}
-						
-						await this.plugin.saveSettings();
-						this.display(); // Refresh the display
-						new Notice(`Added translation: ${translation.name}`);
-					}).open();
-				}));
+				.onClick(() => this.openTranslationModal(null)));
 
 		// Validate all translations button
 		new Setting(containerEl)
@@ -83,6 +64,34 @@ export class ScriptureSettingTab extends PluginSettingTab {
 				.onClick(() => {
 					void this.validateAllTranslations();
 				}));
+	}
+
+	private openTranslationModal(previous: BibleTranslation | null): void {
+		new TranslationModal(this.app, previous, (next, isCurrent) => this.saveTranslation(previous, next, isCurrent)).open();
+	}
+
+	private async saveTranslation(previous: BibleTranslation | null, next: BibleTranslation | null, isCurrent?: () => boolean): Promise<boolean> {
+		if (next) {
+			const validation = await this.dataLoader.validateTranslation(next);
+			if (isCurrent && !isCurrent()) return false;
+			if (!validation.isValid) {
+				new Notice(`Error: ${validation.errorMessage}`);
+				return false;
+			}
+		}
+		const settings = this.plugin.settings;
+		try {
+			Object.assign(settings, changeTranslation(settings, previous, next));
+		} catch (error) {
+			new Notice(error instanceof Error ? error.message : 'Unable to update translations');
+			return false;
+		}
+		await this.plugin.saveSettings();
+		this.plugin.refreshVerseDisplay();
+		this.display();
+		const action = !next ? 'Removed' : previous ? 'Updated' : 'Added';
+		new Notice(`${action} translation: ${next?.name ?? previous?.name}`);
+		return true;
 	}
 
 	private refreshTranslationsList(container: HTMLElement): void {
@@ -97,7 +106,6 @@ export class ScriptureSettingTab extends PluginSettingTab {
 		}
 
 		orderTranslations(this.plugin.settings.translations, this.plugin.settings.defaultTranslation).forEach((translation: BibleTranslation) => {
-			const index = this.plugin.settings.translations.indexOf(translation);
 			const setting = new Setting(container)
 				.setName(translation.fullName || translation.name)
 				.setDesc(translation.filePath);
@@ -107,56 +115,13 @@ export class ScriptureSettingTab extends PluginSettingTab {
 				setting.setDesc(`${translation.filePath} - ❌ ${translation.errorMessage || 'Invalid'}`);
 			}
 
-			// Edit button
 			setting.addButton(button => button
 				.setButtonText('Edit')
-				.onClick(() => {
-					new TranslationModal(this.app, translation, async (updatedTranslation) => {
-						// Validate the updated translation
-						const validation = await this.dataLoader.validateTranslation(updatedTranslation);
-						if (!validation.isValid) {
-							new Notice(`Error: ${validation.errorMessage}`);
-							return;
-						}
-
-						// Update in settings
-						this.plugin.settings.translations[index] = updatedTranslation;
-						
-						// Clear cache for old translation
-						this.dataLoader.clearCache(translation.name);
-						
-						await this.plugin.saveSettings();
-						this.display(); // Refresh the display
-						new Notice(`Updated translation: ${updatedTranslation.name}`);
-					}).open();
-				}));
-
-			// Remove button
+				.onClick(() => this.openTranslationModal(translation)));
 			setting.addButton(button => button
 				.setButtonText('Remove')
 				.setWarning()
-				.onClick(async () => {
-					// Remove from settings
-					this.plugin.settings.translations.splice(index, 1);
-					
-					// Clear cache
-					this.dataLoader.clearCache(translation.name);
-					
-					// Update default if removed translation was default
-					if (this.plugin.settings.defaultTranslation === translation.name) {
-						this.plugin.settings.defaultTranslation = 
-							this.plugin.settings.translations.length > 0 
-							? this.plugin.settings.translations[0]?.name ?? ''
-								: '';
-					}
-					if (this.plugin.settings.sidebarDefaultTranslation === translation.name) {
-						this.plugin.settings.sidebarDefaultTranslation = this.plugin.settings.defaultTranslation;
-					}
-					
-					await this.plugin.saveSettings();
-					this.display(); // Refresh the display
-					new Notice(`Removed translation: ${translation.name}`);
-				}));
+				.onClick(async () => { await this.saveTranslation(translation, null); }));
 		});
 	}
 
@@ -273,9 +238,7 @@ export class ScriptureSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 
-		const noteTranslationCount = this.plugin.settings.translations.filter(translation =>
-			translation.availableAsNotes && translation.notesDirectory
-		).length;
+		const noteTranslationCount = getNoteEnabledTranslations(this.plugin.settings).length;
 		new Setting(containerEl)
 			.setName('Link translation')
 			.setDesc(noteTranslationCount < 2
@@ -415,13 +378,12 @@ export class ScriptureSettingTab extends PluginSettingTab {
 		if (this.plugin.settings.scriptureListReformatSource) {
 			new Setting(containerEl)
 				.setName('Scripture list source reference format')
-				.setDesc('Format used when normalizing references inside Scripture list source')
+				.setDesc('Stored references always include a book name or abbreviation so each line can be read on its own')
 				.addDropdown(dropdown => dropdown
 					.addOption('full-name', 'Full book name (James 1:16–18)')
 					.addOption('standard-abbrev', 'Standard abbreviation (Jas 1:16–18)')
 					.addOption('english-abbrev', 'Traditional abbreviations (Jas. 1:16–18)')
-					.addOption('chapter-verse', 'No book name (1:16–18 or 1)')
-					.setValue(this.plugin.settings.scriptureListSourceReferenceFormat)
+					.setValue(listSourceFormat(this.plugin.settings))
 					.onChange(async (value) => {
 						this.plugin.settings.scriptureListSourceReferenceFormat = value as ReferenceFormat;
 						await this.plugin.saveSettings();
@@ -473,21 +435,6 @@ export class ScriptureSettingTab extends PluginSettingTab {
 					
 					this.plugin.refreshVerseDisplay();
 				}));
-
-		new Setting(containerEl)
-			.setName('Scripture note tab titles')
-			.setDesc('When to append the translation to open Scripture note tab titles')
-			.addDropdown(dropdown => dropdown
-				.addOption('never', 'Never append translation')
-				.addOption('duplicates-only', 'Only when duplicate chapters are open')
-				.addOption('always', 'Always append translation')
-				.setValue(this.plugin.settings.bibleNoteTabTitleMode)
-				.onChange(async (value) => {
-					this.plugin.settings.bibleNoteTabTitleMode = value as ScriptureSettings['bibleNoteTabTitleMode'];
-					await this.plugin.saveSettings();
-
-					this.plugin.refreshBibleNoteTitles();
-				}));
 	}
 
 	private async validateAllTranslations(): Promise<void> {
@@ -510,178 +457,5 @@ export class ScriptureSettingTab extends PluginSettingTab {
 		this.display(); // Refresh to show validation results
 
 		new Notice(`Validation complete: ${validCount} valid, ${invalidCount} invalid`);
-	}
-}
-
-class TranslationModal extends Modal {
-	private translation: BibleTranslation | null;
-	private onSubmit: (translation: BibleTranslation) => Promise<void>;
-	private nameInput!: TextComponent;
-	private fullNameInput!: TextComponent;
-	private pathInput!: TextComponent;
-	private availableAsNotesToggle!: ToggleComponent;
-	private notesDirectoryInput!: TextComponent;
-	private notesDirectorySetting!: Setting;
-
-	constructor(app: App, translation: BibleTranslation | null, onSubmit: (translation: BibleTranslation) => Promise<void>) {
-		super(app);
-		this.translation = translation;
-		this.onSubmit = onSubmit;
-	}
-
-	onOpen(): void {
-		const { contentEl } = this;
-		this.setTitle(this.translation ? 'Edit translation' : 'Add translation');
-
-		// File path
-		new Setting(contentEl)
-			.setName('File path')
-			.setDesc('Path to the translation json file (relative to vault root). Selecting a file autofills the name and full name below.')
-			.addText(text => {
-				this.pathInput = text;
-				text
-					.setPlaceholder('Bible/ESV/esv.json')
-					.setValue(this.translation?.filePath || '')
-					.onChange(() => {
-						this.validateForm();
-						void this.autofillFromPath();
-					});
-				new FileSuggest(this.app, text.inputEl, 'json');
-			});
-
-		// Translation name
-		new Setting(contentEl)
-			.setName('Translation name')
-			.setDesc('A short name for this translation (e.g., ESV, NIV, CSB)')
-			.addText(text => {
-				this.nameInput = text;
-				text
-					.setPlaceholder('ESV')
-					.setValue(this.translation?.name || '')
-					.onChange(() => this.validateForm());
-			});
-
-		// Translation full name
-		new Setting(contentEl)
-			.setName('Full name')
-			.setDesc('The full name of this translation (e.g., English Standard Version (ESV))')
-			.addText(text => {
-				this.fullNameInput = text;
-				text
-					.setPlaceholder('English Standard Version (ESV)')
-					.setValue(this.translation?.fullName || '')
-					.onChange(() => this.validateForm());
-			});
-
-		// Available as notes toggle
-		new Setting(contentEl)
-			.setName('Available as Scripture notes in the vault')
-			.setDesc('Check if this translation has Scripture chapter notes in your vault')
-			.addToggle(toggle => {
-				this.availableAsNotesToggle = toggle;
-				toggle
-					.setValue(this.translation?.availableAsNotes || false)
-					.onChange((value) => {
-						this.toggleNotesDirectoryVisibility(value);
-						this.validateForm();
-					});
-			});
-
-		// Notes directory (initially hidden if not available as notes)
-		this.notesDirectorySetting = new Setting(contentEl)
-			.setName('Scripture notes directory')
-			.setDesc('Path to the directory containing Scripture chapter notes (relative to vault root)')
-			.addText(text => {
-				this.notesDirectoryInput = text;
-				text
-					.setPlaceholder('Bible/ESV/')
-					.setValue(this.translation?.notesDirectory || '')
-					.onChange(() => this.validateForm());
-				new FolderSuggest(this.app, text.inputEl);
-			});
-
-		// Set initial visibility
-		this.toggleNotesDirectoryVisibility(this.translation?.availableAsNotes || false);
-
-		// Buttons
-		const buttonContainer = contentEl.createDiv({ cls: 'scripture-modal-button-row' });
-
-		new ButtonComponent(buttonContainer)
-			.setButtonText('Cancel')
-			.onClick(() => this.close());
-
-		new ButtonComponent(buttonContainer)
-			.setButtonText(this.translation ? 'Update' : 'Add')
-			.setCta()
-			.onClick(() => void this.handleSubmit());
-
-		// Focus file path input
-		window.setTimeout(() => this.pathInput.inputEl.focus(), 100);
-	}
-
-	private toggleNotesDirectoryVisibility(show: boolean): void {
-		this.notesDirectorySetting.settingEl.toggleClass('scripture-setting-hidden', !show);
-	}
-
-	private async autofillFromPath(): Promise<void> {
-		const rawPath = this.pathInput.getValue().trim();
-		if (!rawPath) return;
-
-		const file = this.app.vault.getFileByPath(normalizePath(rawPath));
-		if (!file) return;
-
-		let data: unknown;
-		try {
-			data = JSON.parse(await this.app.vault.cachedRead(file));
-		} catch {
-			return;
-		}
-		if (typeof data !== 'object' || data === null) return;
-
-		const { translation, fullName } = data as Record<string, unknown>;
-		if (typeof translation === 'string' && translation.trim() !== '') {
-			this.nameInput.setValue(translation.trim());
-		}
-		if (typeof fullName === 'string' && fullName.trim() !== '') {
-			this.fullNameInput.setValue(fullName.trim());
-		}
-		this.validateForm();
-	}
-
-	private validateForm(): boolean {
-		const nameValid = this.nameInput.getValue().trim() !== '';
-		const fullNameValid = this.fullNameInput.getValue().trim() !== '';
-		const pathValid = this.pathInput.getValue().trim() !== '';
-		
-		// If available as notes is checked, notes directory is required
-		const notesValid = !this.availableAsNotesToggle.getValue() || 
-			this.notesDirectoryInput.getValue().trim() !== '';
-		
-		return nameValid && fullNameValid && pathValid && notesValid;
-	}
-
-	private async handleSubmit(): Promise<void> {
-		if (!this.validateForm()) {
-			new Notice('Please fill in all required fields');
-			return;
-		}
-
-		const translation: BibleTranslation = {
-			name: this.nameInput.getValue().trim(),
-			fullName: this.fullNameInput.getValue().trim(),
-			filePath: normalizePath(this.pathInput.getValue().trim()),
-			availableAsNotes: this.availableAsNotesToggle.getValue(),
-			notesDirectory: this.availableAsNotesToggle.getValue() 
-				? normalizePath(this.notesDirectoryInput.getValue().trim())
-				: undefined
-		};
-
-		await this.onSubmit(translation);
-		this.close();
-	}
-
-	onClose(): void {
-		const { contentEl } = this;
-		contentEl.empty();
 	}
 }

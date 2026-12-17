@@ -1,6 +1,6 @@
 import { detectReferences } from 'scripture-references';
 import type { PassageReference } from 'scripture-references';
-import type { BibleTranslation, BibleVerse } from './types';
+import type { BibleBook, BibleData, BibleTranslation, BibleVerse } from './types';
 import type { BibleDataLoader } from './bible-data-loader';
 
 export interface ResolvedScriptureReference {
@@ -22,63 +22,33 @@ export async function lookupVerses(
 		throw new Error(`Failed to load translation: ${translation.name}`);
 	}
 
-	const verses: BibleVerse[] = [];
-
-	// Convert book ID to our format (e.g., 'jhn' -> 'JHN')
-	const bookCode = ref.book.toUpperCase();
-
-	const chapter = ref.start_chapter;
-	const startVerse = ref.start_verse;
-	const isChapterReference = ref.type === 'chapter';
-
-	// Find the book in the books array
-	const book = bibleData.books.find(b => b.id === bookCode);
-	if (!book) {
-		return [];
-	}
-
-	// Find the chapter
-	if (!book.chapters || !Array.isArray(book.chapters)) {
-		return [];
-	}
-
-	const chapterData = book.chapters.find(c => c.chapter === chapter);
-	if (!chapterData) {
-		return [];
-	}
-
-	// Find the verses
-	if (!chapterData.verses || !Array.isArray(chapterData.verses)) {
-		return [];
-	}
-
-	const endVerse = isChapterReference
-		? chapterData.verses[chapterData.verses.length - 1]?.verse
-		: (ref.end_verse || ref.start_verse);
-	const lookupStartVerse = isChapterReference ? chapterData.verses[0]?.verse : startVerse;
-	if (!lookupStartVerse || !endVerse) {
-		return [];
-	}
-
-	for (let verseNum = lookupStartVerse; verseNum <= endVerse; verseNum++) {
-		const verseData = chapterData.verses.find(v => v.verse === verseNum);
-		if (verseData) {
-			// Convert to our expected BibleVerse format
-			const bibleVerse: BibleVerse = {
-				id: verseData.id,
-				book: verseData.book,
-				chapter: verseData.chapter,
-				verse: verseData.verse,
-				content: verseData.content,
-				newParagraph: verseData.newParagraph,
-				poetry: verseData.poetry
-			};
-			verses.push(bibleVerse);
-		}
-	}
-
-	return verses;
+	return selectPassage(ref, bibleData).verses;
 }
+
+// Keep book metadata and verse text tied to the same ID, even with duplicate titles.
+export const selectPassage = (ref: PassageReference, data: BibleData) => {
+	const id = ref.book.toUpperCase();
+	const book = data.books.find(candidate => candidate.id === id);
+	return { book, verses: book ? selectVerses(ref, book) : [] };
+};
+
+const selectVerses = (ref: PassageReference, book: BibleBook): BibleVerse[] => {
+	if (!Array.isArray(book.chapters)) return [];
+	const chapter = book.chapters.find(candidate => candidate.chapter === ref.start_chapter);
+	if (!Array.isArray(chapter?.verses)) return [];
+
+	const start = ref.start_verse;
+	const end = ref.end_verse || start;
+	const wholeChapter = ref.type === 'chapter';
+	if (!wholeChapter && !start) return [];
+
+	// Scan only stored verses. Validation guarantees unique numbers, but not source order.
+	return chapter.verses
+		.filter(({ verse }) => wholeChapter || (verse >= start && verse <= end))
+		.sort((a, b) => a.verse - b.verse)
+		.map(({ id, book, chapter, verse, content, newParagraph, poetry }) =>
+			({ id, book, chapter, verse, content, newParagraph, poetry }));
+};
 
 /**
  * Detect the first scripture reference in free text and resolve it into verse records.

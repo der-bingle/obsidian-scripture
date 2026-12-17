@@ -26,6 +26,9 @@ export const createScriptureSidebarState = (
 	settings: ScriptureSettings,
 	seed: Partial<ScriptureSidebarState> = {},
 ): ScriptureSidebarState => ({
+	textScale: typeof seed.textScale === 'number' && Number.isInteger(seed.textScale)
+		&& seed.textScale >= 75 && seed.textScale <= 200 ? seed.textScale : 100,
+	verseNumbers: seed.verseNumbers,
 	instanceId: seed.instanceId || createInstanceId(),
 	translation: seed.translation || getSidebarDefaultTranslation(settings),
 	bookId: seed.bookId || '',
@@ -45,6 +48,9 @@ export const parseScriptureSidebarState = (
 	const side: ScriptureSidebarSide = value.side === 'left' ? 'left' : 'right';
 	return createScriptureSidebarState(settings, {
 		...fallback,
+		textScale: typeof value.textScale === 'number' ? value.textScale : fallback.textScale,
+		verseNumbers: value.verseNumbers === 'none' || value.verseNumbers === 'first' || value.verseNumbers === 'all'
+			? value.verseNumbers : undefined,
 		instanceId: typeof value.instanceId === 'string' && value.instanceId ? value.instanceId : fallback.instanceId,
 		translation: typeof value.translation === 'string' ? value.translation : fallback.translation,
 		bookId: typeof value.bookId === 'string' ? value.bookId : fallback.bookId,

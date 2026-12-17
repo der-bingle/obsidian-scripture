@@ -21,121 +21,65 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
-  release:
+  prepare:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: checkout
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: setup-node
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
-          cache: "npm"
+          cache: npm
+      - run: npm ci
 
-      - name: install
-        run: npm ci
-
-      - name: determine version
-        id: determine-version
-        run: |
-          node - <<'NODE'
-          const fs = require("fs");
-
-          const inputVersion = process.env.INPUT_VERSION;
-
-          if (inputVersion) {
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${inputVersion}\n`);
-          } else {
-            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-            const parts = pkg.version.split(".").map(Number);
-
-            if (parts.length !== 3 || parts.some(Number.isNaN)) {
-              console.error(`Unexpected current version: ${pkg.version}`);
-              process.exit(1);
-            }
-
-            const [major, minor, patch] = parts;
-            const nextVersion = `${major}.${minor}.${patch + 1}`;
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${nextVersion}\n`);
-          }
-          NODE
+      - name: Prepare version
+        id: version
         env:
-          INPUT_VERSION: ${{ inputs.version }}
-
-      - name: bump versions in json
+          VERSION: ${{ inputs.version }}
         run: |
-          node - <<'NODE'
-          const fs = require("fs");
-
-          const version = process.env.RELEASE_VERSION;
-
-          if (!version) {
-            console.error("Missing RELEASE_VERSION");
-            process.exit(1);
-          }
-
-          const readJson = (path) => JSON.parse(fs.readFileSync(path, "utf8"));
-          const writeJson = (path, data) =>
-            fs.writeFileSync(path, JSON.stringify(data, null, "\t") + "\n");
-
-          const pkg = readJson("package.json");
-          pkg.version = version;
-          writeJson("package.json", pkg);
-
-          const manifest = readJson("manifest.json");
-          manifest.version = version;
-          writeJson("manifest.json", manifest);
-
-          // Keep versions.json mapping up to date
-          const versions = readJson("versions.json");
-          versions[version] = manifest.minAppVersion;
-          writeJson("versions.json", versions);
+          [[ "$GITHUB_REF_TYPE" == branch ]] || { echo 'Select a branch for a version bump'; exit 1; }
+          if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo 'Expected an unprefixed version such as 0.12.1'
+            exit 1
+          fi
+          npm version "${VERSION:-patch}" --no-git-tag-version --ignore-scripts --allow-same-version
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+          const read = path => JSON.parse(readFileSync(path, 'utf8'))
+          const write = (path, data) => writeFileSync(path, JSON.stringify(data, null, '\t') + '\n')
+          const { version } = read('package.json')
+          const manifest = read('manifest.json')
+          write('manifest.json', { ...manifest, version })
+          write('versions.json', { ...read('versions.json'), [version]: manifest.minAppVersion })
+          appendFileSync(process.env.GITHUB_OUTPUT, `tag=${version}\n`)
           NODE
+
+      - run: npm run check
+      - name: Verify and push the version and tag together
         env:
-          RELEASE_VERSION: ${{ steps.determine-version.outputs.version }}
-
-      - name: sync package-lock.json version
-        run: npm install --package-lock-only
-
-      - name: commit version bump
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
+          node .github/scripts/verify-release.mjs "$TAG"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json manifest.json versions.json
-          git commit -m "chore(release): ${{ steps.determine-version.outputs.version }}" || echo "No changes to commit"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): $TAG"
+          fi
+          git tag "$TAG"
+          git push --atomic origin "HEAD:$GITHUB_REF" "refs/tags/$TAG"
 
-      - name: create tag
-        run: |
-          git tag "${{ steps.determine-version.outputs.version }}"
-          git push origin "${{ steps.determine-version.outputs.version }}"
-
-      - name: build
-        run: npm run build
-
-      - name: verify artifacts
-        run: |
-          test -f main.js
-          test -f manifest.json
-          test -f styles.css
-
-      - name: create github release + upload assets
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.determine-version.outputs.version }}
-          name: ${{ steps.determine-version.outputs.version }}
-          prerelease: ${{ inputs.prerelease }}
-          generate_release_notes: ${{ inputs.release_notes == '' }}
-          body: ${{ inputs.release_notes }}
-          files: |
-            main.js
-            manifest.json
-            styles.css
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  publish:
+    needs: prepare
+    uses: ./.github/workflows/release.yaml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      prerelease: ${{ inputs.prerelease }}
+      release_notes: ${{ inputs.release_notes }}

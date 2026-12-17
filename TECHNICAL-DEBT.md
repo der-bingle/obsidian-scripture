@@ -1,6 +1,6 @@
 # Technical debt
 
-This is the deliberately deferred work remaining after the June 2026 repository cleanup. It replaces the dated `OBSIDIAN-SKILLS-AUDIT.md` snapshot.
+Reviewed December 17, 2026. [AGENTS.md](AGENTS.md) describes the current modules. [MAINTENANCE.md](MAINTENANCE.md) records the verification results for the uncommitted changes.
 
 ## Upstream baseline
 
@@ -19,22 +19,19 @@ Intentionally not copied:
 - The sample's draft-release workflow or automatic staging behavior.
 - Its minimum Obsidian version.
 
-## Deferred architecture
+## Architecture and compatibility
 
-- Split `src/main.ts` into lifecycle/commands, scripture-note resolution, migrations, and public API modules.
-- Split `src/scripture-list-renderer.ts` into parser/lookup, rendering, source editing, clipboard actions, and editor-navigation modules.
-- Split settings definitions from modal/UI coordination.
+- The public API, note resolution, migrations and list editing now have separate modules. Keep command registration and lifecycle together. Consider isolating sidebar leaf selection and persistence if a future navigation change needs independent testing.
+- The translation form and rules are separate. Settings definitions still live with their controls. Revisit declarative settings during the planned settings redesign and preserve existing saved keys.
 
-## Compatibility-sensitive work
+## Editor and device checks
 
-- Replace the internal `MarkdownView.setMode` cast used to open a rendered list in source mode.
-- Replace the Bible-note title manager's `getDisplayText` and optional header-refresh overrides with supported APIs when Obsidian provides them.
-- Decide whether and how to deprecate the legacy `app.plugins.plugins['scripture'].api` alias.
-- Consider a newer declarative settings API only alongside an intentional increase from `minAppVersion: 1.9.0`.
+- Sidebar Add declines ambiguous nested containers when Obsidian indexes only the enclosing list. A future expansion needs evidence of safe boundaries for both nested code and literal examples.
+- Anchored chapter opening intermittently logged `Measure loop restarted more than 5 times` in CodeMirror on Obsidian 1.15.1. Chapter switching worked. Reproduce with consistent viewport, theme and cold versus warm views before changing CSS.
+- Three `!important` declarations remain. Removing the heading rule exposed hidden verse headings in the tested themes. The two Note Toolbar padding overrides still need a representative toolbar fixture. Keep `:has()` where it distinguishes verse embeds and poetry. The December 17 comparisons covered John 3, Psalm 23 and the sidebar. Check rendered callouts alongside Note Toolbar in a future theme pass.
+- Verify selection handles, touch actions, clipboard permissions and software keyboard visibility on physical mobile hardware. Desktop focus and touch emulation do not cover those checks.
 
-## CSS and release operations
+## Release operations
 
-- Review each remaining `:has()` and `!important` rule against live preview, reading mode, themes, and mobile before changing it.
-- Consolidate the tag and manual release workflows into one release authority.
-- Add build-provenance attestation and enforce tag/package/manifest version agreement in that canonical workflow.
-- Reconsider direct-to-default-branch release commits after the workflows are consolidated.
+- Both release paths now use the publishing job in `.github/workflows/release.yaml`. The local checks cover workflow syntax, asset contents and exact tag, package, lockfile, manifest and minimum-version agreement. Verify hosted permissions, provenance and published assets during an authorized release.
+- Manual bumps still push a version commit and tag atomically to the selected branch. Decide whether to require a reviewed version PR before changing that release policy.

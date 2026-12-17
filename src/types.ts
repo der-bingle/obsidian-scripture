@@ -1,3 +1,5 @@
+import type { PassageReference } from 'scripture-references';
+
 // Core Bible data structure interfaces
 export interface BibleVerse {
 	id: string;
@@ -61,6 +63,8 @@ export type ScriptureSidebarSide = 'left' | 'right';
 
 export interface ScriptureSidebarState {
 	instanceId: string;
+	textScale: number;
+	verseNumbers?: 'none' | 'first' | 'all';
 	translation: string;
 	bookId: string;
 	chapter: number;
@@ -92,7 +96,6 @@ export interface ScriptureSettings {
 	calloutFolding: 'not-foldable' | 'foldable-expanded' | 'foldable-collapsed';
 	verseNumbersVisible: boolean;
 	verseNumberDisplayMode: 'first' | 'all';
-	bibleNoteTabTitleMode: 'never' | 'duplicates-only' | 'always';
 	sidebarDefaultTranslation: string;
 	openScriptureLinksInSidebar: boolean;
 	lastSidebarState: ScriptureSidebarState | null;
@@ -119,7 +122,6 @@ export const DEFAULT_SETTINGS: ScriptureSettings = {
 	calloutFolding: 'not-foldable',
 	verseNumbersVisible: true,
 	verseNumberDisplayMode: 'first',
-	bibleNoteTabTitleMode: 'duplicates-only',
 	sidebarDefaultTranslation: '',
 	openScriptureLinksInSidebar: false,
 	lastSidebarState: null
@@ -142,6 +144,8 @@ export interface ProcessedReference {
 	translation: string;
 	highlighted?: boolean;
 	highlightMarker?: string;
+	hasExplicitTranslation?: boolean;
+	sourcePassage?: PassageReference;
 	verses?: BibleVerse[];
 	testament?: 'OLD' | 'NEW';
 	bookNumber?: number;

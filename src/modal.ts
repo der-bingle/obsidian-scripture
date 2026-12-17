@@ -1,7 +1,7 @@
-import { App, Modal, Notice, ButtonComponent, Setting, ToggleComponent, setIcon } from 'obsidian';
-import type { BibleVerse, OnSubmitCallback, BibleTranslation, ReferenceFormat, InsertScriptureFormat } from './types';
+import { App, Modal, Notice, ButtonComponent, Setting, setIcon } from 'obsidian';
+import type { ScriptureSettings, OnSubmitCallback, BibleTranslation, ReferenceFormat, InsertScriptureFormat } from './types';
 import { BibleDataLoader } from './bible-data-loader';
-import { parseAndLookupReference as resolveReferenceToVerses } from './verse-lookup';
+import { parseAndLookupReference } from './verse-lookup';
 import { orderTranslations } from './translation-order';
 
 export class ScriptureModal extends Modal {
@@ -13,36 +13,36 @@ export class ScriptureModal extends Modal {
 	private translationButtons: ButtonComponent[] = [];
 	private previewEl!: HTMLElement;
 	private initialReference: string;
-	private includeVerseNumbersToggle!: ToggleComponent;
 	private includeVerseNumbersValue: boolean;
-	private showVerseNumbersToggle: boolean;
-	private showOutputFormatSelector: boolean;
 	private insertScriptureFormat: InsertScriptureFormat;
 	private referenceFormat: ReferenceFormat;
 	private initialCursorPosition: 'start' | 'end';
-	private title: string;
+	private submitting = false;
 
-	// defaultIncludeVerseNumbers is the default value loaded from settings
-	// showVerseNumbersToggle determines whether to show the toggle in the UI
-	constructor(app: App, translations: BibleTranslation[], defaultTranslation: string, dataLoader: BibleDataLoader, initialReference: string, onSubmit: OnSubmitCallback, defaultIncludeVerseNumbers: boolean, defaultInsertScriptureFormat: InsertScriptureFormat, defaultReferenceFormat: ReferenceFormat, showOutputFormatSelector = true, showVerseNumbersToggle = true, initialCursorPosition: 'start' | 'end' = 'end', title = 'Insert scripture') {
+	constructor(
+		app: App,
+		dataLoader: BibleDataLoader,
+		settings: ScriptureSettings,
+		private readonly mode: 'passage' | 'link',
+		selection: { reference: string; translation: string | null; cursorPosition?: 'start' | 'end' },
+		onSubmit: OnSubmitCallback,
+	) {
 		super(app);
-		this.translations = orderTranslations(translations, defaultTranslation);
-		this.selectedTranslation = defaultTranslation || translations[0]?.name || '';
+		const preferred = selection.translation || settings.defaultTranslation;
+		this.translations = orderTranslations(settings.translations, preferred);
+		this.selectedTranslation = preferred || settings.translations[0]?.name || '';
 		this.dataLoader = dataLoader;
-		this.initialReference = initialReference || '';
-		this.initialCursorPosition = initialCursorPosition;
+		this.initialReference = selection.reference;
+		this.initialCursorPosition = selection.cursorPosition ?? 'end';
 		this.onSubmit = onSubmit;
-		this.includeVerseNumbersValue = defaultIncludeVerseNumbers;
-		this.showVerseNumbersToggle = showVerseNumbersToggle;
-		this.showOutputFormatSelector = showOutputFormatSelector;
-		this.insertScriptureFormat = defaultInsertScriptureFormat;
-		this.referenceFormat = defaultReferenceFormat;
-		this.title = title;
+		this.includeVerseNumbersValue = settings.includeVerseNumbersOnInsert;
+		this.insertScriptureFormat = mode === 'link' ? 'scripture-callout' : settings.insertScriptureFormat;
+		this.referenceFormat = mode === 'link' ? settings.linkReferenceFormat : settings.calloutReferenceFormat;
 	}
 
 	onOpen(): void {
 		const { contentEl } = this;
-		this.setTitle(this.title);
+		this.setTitle(this.mode === 'link' ? 'Insert scripture link' : 'Insert scripture');
 
 		if (this.translations.length === 0) {
 			contentEl.createEl('p', {
@@ -57,11 +57,11 @@ export class ScriptureModal extends Modal {
 
 		this.createReferenceInput(contentEl);
 		this.createTranslationSelector(contentEl);
-		if (this.showOutputFormatSelector) {
+		if (this.mode === 'passage') {
 			this.createOutputFormatSelector(contentEl);
 		}
 		this.createReferenceFormatSelector(contentEl);
-		if (this.showVerseNumbersToggle) {
+		if (this.mode === 'passage') {
 			this.createIncludeVerseNumbersToggle(contentEl);
 		}
 		this.createPreview(contentEl);
@@ -172,7 +172,6 @@ export class ScriptureModal extends Modal {
 			.setName('Include verse numbers')
 			.setDesc('Include verse numbers when inserting multiple verses')
 			.addToggle(toggle => {
-				this.includeVerseNumbersToggle = toggle;
 				toggle.setValue(this.includeVerseNumbersValue || false);
 				toggle.onChange((value) => {
 					this.includeVerseNumbersValue = value;
@@ -249,7 +248,8 @@ export class ScriptureModal extends Modal {
 		}
 
 		try {
-			const verses = await this.parseAndLookupReference(reference);
+			const verses = await this.lookupCurrentInput(reference);
+			if (!verses) return;
 
 			if (verses.length === 0) {
 				this.previewEl.setText('Reference not found or invalid format');
@@ -280,6 +280,7 @@ export class ScriptureModal extends Modal {
 	}
 
 	private async handleSubmit(): Promise<void> {
+		if (this.submitting) return;
 		const reference = this.inputEl.value.trim();
 		if (!reference) {
 			new Notice('Please enter a Scripture reference');
@@ -291,8 +292,10 @@ export class ScriptureModal extends Modal {
 			return;
 		}
 
+		this.submitting = true;
 		try {
-			const verses = await this.parseAndLookupReference(reference);
+			const verses = await this.lookupCurrentInput(reference);
+			if (!verses) return;
 			if (verses.length === 0) {
 				new Notice('Reference not found or invalid format');
 				return;
@@ -306,23 +309,18 @@ export class ScriptureModal extends Modal {
 		} catch (error) {
 			new Notice('Error processing reference');
 			console.error('Submit error:', error);
+		} finally {
+			this.submitting = false;
 		}
 	}
 
-	private async parseAndLookupReference(reference: string): Promise<BibleVerse[]> {
-		try {
-			// Load the selected translation
-			const translation = this.translations.find(t => t.name === this.selectedTranslation);
-			if (!translation) {
-				throw new Error('Selected translation not found');
-			}
-
-			return await resolveReferenceToVerses(this.dataLoader, translation, reference);
-
-		} catch (error) {
-			console.error('Error in parseAndLookupReference:', error);
-			throw error;
-		}
+	// A slow translation load must not update a dismissed modal or insert a superseded passage.
+	private async lookupCurrentInput(reference: string) {
+		const translation = this.translations.find(t => t.name === this.selectedTranslation);
+		if (!translation) throw new Error('Selected translation not found');
+		const verses = await parseAndLookupReference(this.dataLoader, translation, reference);
+		return this.inputEl.isConnected && reference === this.inputEl.value.trim() && translation.name === this.selectedTranslation
+			? verses : null;
 	}
 
 	private async pasteReferenceFromClipboard(): Promise<void> {

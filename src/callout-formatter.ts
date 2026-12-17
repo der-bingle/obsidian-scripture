@@ -26,7 +26,7 @@ export class CalloutFormatter {
 		this.insertText(editor, plainText, insertionTarget);
 	}
 
-	private formatPlainText(verses: BibleVerse[], includeVerseNumbers?: boolean): string {
+	formatPlainText(verses: BibleVerse[], includeVerseNumbers?: boolean): string {
 		// Format each verse according to settings
 		const formattedVerses = verses.map((verse, index) => this.formatVerse(verse, index, verses.length, includeVerseNumbers));
 
@@ -39,7 +39,7 @@ export class CalloutFormatter {
 	 */
 	formatCallout(reference: string, verses: BibleVerse[], translation: string, includeVerseNumbers?: boolean, referenceFormat?: ReferenceFormat): string {
 		// Create properly formatted reference with full book name
-		const formattedReference = this.formatProperReference(reference, verses, translation, referenceFormat || this.settings.calloutReferenceFormat);
+		const formattedReference = this.formatScriptureLink(reference, verses, translation, referenceFormat || this.settings.calloutReferenceFormat);
 		const foldingIndicator = this.getFoldingIndicator();
 		const header = `> [!scripture]${foldingIndicator} ${formattedReference}`;
 		
@@ -82,12 +82,18 @@ export class CalloutFormatter {
 		return hiddenLinks.length > 0 ? `> ${hiddenLinks.join(' ')}` : null;
 	}
 
-	private formatProperReference(reference: string, verses: BibleVerse[], translation: string, referenceFormat: ReferenceFormat): string {
+	formatScriptureLink(
+		reference: string | { isChapterReference: boolean },
+		verses: BibleVerse[],
+		translation: string,
+		referenceFormat: ReferenceFormat = this.settings.linkReferenceFormat,
+	): string {
 		if (verses.length === 0) {
 			return '';
 		}
 
-		const isChapterReference = this.isChapterReference(reference);
+		// A sidebar knows its intent. Re-parsing "Jude 1" would turn a chapter into verse 1.
+		const isChapterReference = typeof reference === 'string' ? this.isChapterReference(reference) : reference.isChapterReference;
 
 		const displayText = formatReferenceDisplay(
 			verses,
@@ -156,11 +162,6 @@ export class CalloutFormatter {
 	insertScriptureLink(editor: Editor, reference: string, verses: BibleVerse[], translation: string, referenceFormat?: ReferenceFormat, insertionTarget?: InsertionTarget): void {
 		const link = this.formatScriptureLink(reference, verses, translation, referenceFormat);
 		this.insertText(editor, link, insertionTarget);
-	}
-
-	private formatScriptureLink(reference: string, verses: BibleVerse[], translation: string, referenceFormat?: ReferenceFormat): string {
-		// Use the same logic as formatProperReference to create the link
-		return this.formatProperReference(reference, verses, translation, referenceFormat || this.settings.linkReferenceFormat);
 	}
 
 	private isChapterReference(reference: string): boolean {

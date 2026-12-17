@@ -6,7 +6,7 @@ Instructions for agents working on the Scripture Obsidian plugin.
 
 - TypeScript Obsidian community plugin targeting desktop and mobile.
 - Source entrypoint: `src/main.ts`; esbuild writes the ignored root `main.js` bundle.
-- Minimum Obsidian version: `1.9.0`. Do not adopt newer-only APIs without an explicit compatibility decision.
+- Target Obsidian 1.12 on desktop and mobile. Verify against the current app. Older versions do not need separate compatibility work or testing.
 - Package manager: npm.
 - Upstream sample-plugin changes are references to port selectively, not a branch to merge wholesale.
 
@@ -25,22 +25,31 @@ Run `npm run check` after code changes. Do not commit, stage, push, tag, or rele
 
 ## Architecture
 
-- `src/main.ts`: lifecycle, command registration, settings persistence, migrations, URI handler, and public API compatibility alias.
-- `src/modal.ts`: passage insertion modal and preview.
-- `src/scripture-list-renderer.ts`: `scriptureList` lookup, rendering, source editing, clipboard actions, and fold state.
-- `src/callout-formatter.ts` and `src/reference-format.ts`: deterministic Markdown and reference formatting.
-- `src/bible-data-loader.ts`: normalized vault-path loading, validation, and translation cache.
-- `src/bible-note-utils.ts`, display/title managers, chapter navigator, and note switcher: Bible-note integration.
-- `src/settings.ts`: settings UI for translations, insertion, callouts, lists, and chapter notes.
-- `src/types.ts`: persisted settings, Bible data, renderer, and public API types.
-- `src/settings-migrations.ts` and `src/scripture-list-parser.ts`: pure, tested migration and parsing logic.
+- `src/main.ts` owns lifecycle, commands, settings persistence, sidebar coordination and URI registration. It creates the public API in `src/scripture-api.ts`. Note resolution and opening live in `src/scripture-notes.ts`.
+- `src/bible-data-loader.ts` shares pending and completed translation reads. Validation goes through `src/bible-data-validation.ts`. `src/verse-lookup.ts` selects the book and verses for both general and list lookup. Keep their distinct missing-translation behavior.
+- `src/modal.ts` handles passage and link insertion, preview and cancellation. `src/callout-formatter.ts`, `src/reference-format.ts` and `src/scripture-link.ts` format output and choose link targets.
+- The `scripture-list-*` modules separate parsing, lookup, normalization and source edit planning from editor transactions, clipboard I/O and table rendering. The renderer owns fold state. Rendered Edit and Add can switch to source with `leaf.setViewState`.
+- `src/scripture-sidebar-view.ts` owns a pane. The `sidebar-*` modules handle history, selection, preferences, controls, copying, scroll spacing and Add. Only sidebar Add requires an already editable, indexed note. It rechecks the document, target and selection before writing.
+- `src/bible-note-utils.ts` identifies chapter notes. Obsidian owns tab titles. The verse display manager restores its classes on view changes and unload. The chapter navigator matches frontmatter IDs across translations.
+- `src/settings.ts` coordinates settings controls. `src/translation-modal.ts` owns the form and `src/translation-settings.ts` applies translation changes and preserves defaults. Shared contracts and migrations live in `src/types.ts` and `src/settings-migrations.ts`.
+
+## Architecture and refactoring workflow
+
+For architecture reviews and refactors, start with steps 1 and 2. Continue through the implementation steps only when changes are in scope.
+
+1. Use the `graphify` skill to query the existing map before editing. Run `graphify query "<symbol or question>"` for each relevant entry point to identify callers, dependencies and affected features. Query similarly named implementations separately.
+2. Check those relationships against the current source and tests. The map can lag behind local changes or miss callers. Trace each caller's behavior for missing data, errors and side effects. If the map is unavailable, use source search and report the gap.
+3. Use the `tdd` skill. Add characterization tests for uncovered behavior and run them against the original implementation before refactoring. For intentional behavior changes, first demonstrate the failing case.
+4. Use the `codebase-design` skill to make the smallest refactor that solves the problem. Preserve caller-specific behavior unless a change was agreed.
+5. Use the `review-and-simplify-changes` skill on the diff. Run `npm run check` and smoke-test affected integrations as described under Testing.
+6. Refresh Graphify after an authorized source commit, following Release and repository hygiene below. Leave generated artifacts alone during exploration and uncommitted work.
 
 ## Compatibility contracts
 
 - Never rename released command IDs.
 - Preserve settings keys and provide migrations for schema changes.
 - Preserve callout Markdown, `scriptureList` syntax, URI parameters, and `ScriptureAPI` methods unless the user approves a breaking change.
-- Preserve `app.plugins.plugins['scripture'].api` until a deliberate deprecation plan exists.
+- Expose the API only through `app.plugins.plugins['obsidian-scripture'].api`. Keep the existing Scripture URI handlers independent of the registry key.
 - Translation data and note directories are vault-relative paths; normalize them before access.
 - Chapter-note translation switching relies on frontmatter IDs such as `JHN.003`.
 
@@ -60,7 +69,7 @@ Run `npm run check` after code changes. Do not commit, stage, push, tag, or rele
 
 - Add focused unit tests for pure parsing, formatting, and migration changes.
 - For DOM or Obsidian integration changes, run the automated suite and smoke-test the affected flow in a development vault.
-- Important smoke paths: both insertion modes, clipboard opening, chapter translation switching, verse-number modes, tab titles, translation validation, and `scriptureList` editing/pasting/folding/copying.
+- Important smoke paths: both insertion modes, clipboard opening, chapter translation switching, verse-number modes, translation validation, and `scriptureList` editing/pasting/folding/copying.
 
 ## Release and repository hygiene
 

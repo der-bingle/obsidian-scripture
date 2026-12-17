@@ -27,15 +27,15 @@ Add local-JSON Scripture sidebars for reading and comparing translations while p
 - Each sidebar persists translation, book, chapter, verse-relative scroll position, and side placement.
 - The first sidebar defaults to the right at Genesis 1. Later views remember or clone prior state.
 - Translation changes preserve the top-visible verse, falling back to the nearest available verse.
-- The reader uses normal text selection; custom verse-selection and copying are out of scope.
-- Existing verse-number settings and commands affect both chapter notes and all open sidebars.
+- Native text selection drives the copy and Add actions. Partial selections include each verse touched.
+- Sidebar verse numbers follow the global setting until the reader overrides it for that pane.
 - Basename links are opt-in and display a warning about ambiguous duplicate note names.
-- Existing Markdown is never rewritten and vault-note consolidation remains manual.
+- Sidebar Add edits only the first existing Scripture list in the current editable note. Vault-note consolidation remains manual.
 
 ## Compatibility and verification
 
-- Preserve released command IDs, persisted setting keys, URI behavior, `ScriptureAPI` signatures, and the legacy API alias.
-- Continue supporting Obsidian 1.9.0 and mobile; use supported workspace, view-state, vault, and DOM APIs.
+- Preserve released command IDs, persisted setting keys, URI behavior and `ScriptureAPI` signatures under the `obsidian-scripture` registry key.
+- Target Obsidian 1.12 on desktop and mobile using supported workspace, view-state, vault and DOM APIs.
 - Keep all variable data out of `innerHTML`.
 - Validate pure navigation, migration, validation, and link-target logic with Vitest.
 - Smoke-test independent sidebar state, cloning, restoration, contextual jumps, translation comparison, invalid JSON handling, and consolidated `Bible/James 5.md` links.

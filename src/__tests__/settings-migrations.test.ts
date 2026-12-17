@@ -69,3 +69,18 @@ describe('settings migrations', () => {
 		expect(result.settings.scriptureListReferenceAction).toBe('sidebar');
 	});
 });
+
+it('retires the chapter tab title preference without changing other settings', () => {
+	const stored = {
+		translations: [{ name: 'CSB', fullName: 'CSB', filePath: 'csb.json' }],
+		defaultTranslation: 'CSB',
+		sidebarDefaultTranslation: 'CSB',
+		linkPathFormat: 'configured-path',
+		verseNumbersVisible: false,
+	};
+	const result = migrateStoredSettings({ ...stored, bibleNoteTabTitleMode: 'always' });
+	expect(result.didMigrate).toBe(true);
+	expect(result.settings).not.toHaveProperty('bibleNoteTabTitleMode');
+	expect(result.settings).toEqual(migrateStoredSettings(stored).settings);
+	expect(migrateStoredSettings(result.settings).didMigrate).toBe(false);
+});

@@ -8,7 +8,7 @@ export default tseslint.config(
 		'node_modules',
 		'graphify-out',
 		'esbuild.config.mjs',
-		'version-bump.mjs',
+		'.github/scripts/verify-release.mjs',
 		'versions.json',
 		'main.js',
 		'package.json',

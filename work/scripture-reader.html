@@ -1,0 +1,118 @@
+<div id="psreader" class="viz-dotted-background">
+<style>
+#psreader{padding:14px 4px}
+#psreader section{--ink:light-dark(#28272a,#eeeaf3);--sub:light-dark(#64616b,#c1bcc9);--line:light-dark(#dfdde4,#454249);--pane:light-dark(#fff,#222125);--bar:light-dark(#f7f6f9,#2b292f);--violet:light-dark(#6940bd,#c5adff);background:var(--pane);color:var(--ink);font:14px system-ui;margin:auto;width:100%;max-width:340px;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-sizing:border-box;container-type:inline-size}
+#psreader header,#psreader footer,#psreader nav,#psreader .row{display:flex;align-items:center;justify-content:space-between}
+#psreader header,#psreader footer{padding:2px 6px;background:var(--bar);color:var(--sub)}
+#psreader header{border-bottom:1px solid var(--line)}
+#psreader footer{border-top:1px solid var(--line)}
+#psreader button,#psreader select{background:transparent;color:inherit;border:0;border-radius:6px;font:inherit;min-height:44px;min-width:44px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#psreader button:hover,#psreader button[aria-pressed=true]{background:color-mix(in srgb,var(--violet) 12%,transparent);color:var(--violet)}
+#psreader button:disabled{opacity:.33}
+#psreader svg{width:19px;height:19px}
+#psreader select{font-size:18px;font-weight:600;color:var(--ink);margin-right:auto;max-width:50%}
+#psreader article{height:306px;overflow:auto;padding:0 19px;font:18px/1.55 Georgia,serif;user-select:text;-webkit-user-select:text}
+#psreader sup{color:var(--violet);font:600 .6em system-ui;vertical-align:super;margin-right:.3em;user-select:none}
+#psreader nav{color:var(--violet);font:500 13px system-ui}
+#psreader aside,#psreader output{background:var(--bar);border-top:1px solid var(--line);padding:6px 14px}
+#psreader output{display:block;font-size:13px;overflow-wrap:anywhere;color:var(--violet)}
+#psreader [hidden],#psreader output:empty{display:none}
+#psreader input{width:100%;accent-color:var(--violet)}
+#psreader aside button{color:var(--violet)}
+#psreader footer button{flex:1}
+#psreader footer b{font:500 13px system-ui}
+@container(max-width:405px){#psreader footer b{display:none}}
+</style>
+<section aria-label="Scripture sidebar">
+<header><select aria-label="Sample chapter"><option>Psalm 22</option><option selected>Psalm 23</option><option>Psalm 24</option></select><span>KJV</span><button aria-label="Open sample clipboard reference" data-tooltip="Open Psalm 24 from clipboard"><i data-lucide="clipboard-paste"></i></button></header>
+<article><nav><button></button></nav><div></div><nav style="justify-content:flex-end"><button></button></nav></article>
+<output aria-live="polite"></output>
+<aside hidden><div class="row"><label for="pssize">Text size <strong>100%</strong></label><button>Reset</button></div><input id="pssize" type="range" min="75" max="200" step="1" value="100"></aside>
+<aside hidden><div class="row"><button>Plain text</button><button>Callout</button><button>Chapter link</button></div></aside>
+<footer>
+<button aria-label="Back"><i data-lucide="arrow-left"></i></button>
+<button aria-label="Forward"><i data-lucide="arrow-right"></i></button>
+<button aria-label="Text size" style="font:19px Georgia">Aa</button>
+<button aria-label="Copy link"><i data-lucide="link"></i><b>Link</b></button>
+<button aria-label="Add to STUDY.md"><i data-lucide="list-plus"></i><b>Add</b></button>
+<button aria-label="More"><i data-lucide="ellipsis"></i></button>
+</footer>
+</section>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('psreader')
+const q=s=>root.querySelector(s)
+const [back,forward,size,link,add,more]=root.querySelectorAll('footer button')
+const [prev,next]=root.querySelectorAll('nav button')
+const [slider,menu]=root.querySelectorAll('aside')
+const [plain,callout,chapter]=menu.querySelectorAll('button')
+const verses={
+22:['My God, my God, why hast thou forsaken me? why art thou so far from helping me, and from the words of my roaring?','O my God, I cry in the daytime, but thou hearest not; and in the night season, and am not silent.','But thou art holy, O thou that inhabitest the praises of Israel.'],
+23:['The LORD is my shepherd; I shall not want.','He maketh me to lie down in green pastures: he leadeth me beside the still waters.','He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake.','Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.','Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.','Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever.'],
+24:['The earth is the LORD’s, and the fulness thereof; the world, and they that dwell therein.','For he hath founded it upon the seas, and established it upon the floods.','Who shall ascend into the hill of the LORD? or who shall stand in his holy place?','He that hath clean hands, and a pure heart; who hath not lifted up his soul unto vanity, nor sworn deceitfully.']}
+const article=q('article'),body=q('article div'),out=q('output'),range=q('input')
+let trail=[24,22,23],at=2,selected=[]
+const title=()=> 'Psalm '+trail[at]
+const ref=()=>title()+(selected.length?':'+selected[0]+(selected.length>1?'–'+selected.at(-1):''):'')
+const show=el=>{
+ slider.hidden=el!==slider
+ menu.hidden=el!==menu
+ size.setAttribute('aria-pressed',String(!slider.hidden))
+ more.setAttribute('aria-pressed',String(!menu.hidden))
+}
+const render=()=>{
+ const n=trail[at]
+ selected=[]
+ out.textContent=''
+ show(null)
+ back.disabled=!at
+ forward.disabled=at===trail.length-1
+ q('select').value=title()
+ prev.hidden=n===22
+ next.hidden=n===24
+ prev.textContent='‹ Psalm '+(n-1)
+ next.textContent='Psalm '+(n+1)+' ›'
+ body.replaceChildren(...verses[n].map((v,i)=>{
+ const span=document.createElement('span'),sup=document.createElement('sup')
+ sup.textContent=i+1
+ span.append(sup,v+' ')
+ return span
+ }))
+ article.scrollTop=0
+}
+const go=n=>{if(n===trail[at])return
+ trail=trail.slice(0,at+1).concat(n)
+ at++
+ render()}
+back.onclick=()=>{at--;render()}
+forward.onclick=()=>{at++;render()}
+prev.onclick=()=>go(trail[at]-1)
+next.onclick=()=>go(trail[at]+1)
+q('select').onchange=e=>go(e.target.selectedIndex+22)
+q('header button').onclick=()=>go(24)
+size.onclick=()=>show(slider.hidden?slider:null)
+more.onclick=()=>show(menu.hidden?menu:null)
+range.oninput=()=>{article.style.fontSize=18*range.value/100+'px';q('strong').textContent=range.value+'%'}
+q('aside button').onclick=()=>{range.value=100;range.oninput()}
+article.onpointerdown=()=>{selected=[];out.textContent='';show(null)}
+document.addEventListener('selectionchange',()=>{
+ const s=window.getSelection()
+ if(!s||s.isCollapsed||!body.contains(s.anchorNode)||!body.contains(s.focusNode))return
+ const r=s.getRangeAt(0)
+ selected=Array.from(body.children).flatMap((el,i)=>r.intersectsNode(el.lastChild)?[i+1]:[])
+ out.textContent=selected.length?ref()+'  ·  STUDY.md':''
+})
+const feedback=t=>{show(null);out.textContent=t}
+link.onclick=()=>feedback('[['+title()+(selected.length?'#'+selected[0]:'')+'|'+ref()+']]')
+chapter.onclick=()=>feedback('[['+title()+'|'+title()+']]')
+add.onclick=()=>feedback('STUDY.md   ›   '+ref()+(selected.length?'   ✓':':│'))
+const passage=()=>verses[trail[at]].filter((_,i)=>!selected.length||selected.includes(i+1)).join(' ')
+plain.onclick=()=>feedback(passage())
+callout.onclick=()=>feedback('> [!scripture] '+ref()+'   > '+passage())
+render()
+const settings={width:340}
+const resize=()=>q('section').style.maxWidth=settings.width+'px'
+if(globalThis.Tweak)new Tweak({container:q('section'),onChange:resize}).addSlider(settings,'width',{label:'Sidebar width',min:288,max:540,unit:'px'})
+})()
+</script>

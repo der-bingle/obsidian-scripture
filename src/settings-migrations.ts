@@ -6,6 +6,7 @@ interface LegacyScriptureSettings extends Partial<ScriptureSettings> {
 	referenceFormat?: ReferenceFormat;
 	bibleDataPath?: string;
 	defaultVersion?: string;
+	bibleNoteTabTitleMode?: unknown;
 }
 
 export interface SettingsMigrationResult {
@@ -26,9 +27,10 @@ export const migrateStoredSettings = (
 	delete currentSettings.referenceFormat;
 	delete currentSettings.bibleDataPath;
 	delete currentSettings.defaultVersion;
+	delete currentSettings.bibleNoteTabTitleMode;
 
 	const settings: ScriptureSettings = { ...DEFAULT_SETTINGS, ...currentSettings };
-	let didMigrate = false;
+	let didMigrate = 'bibleNoteTabTitleMode' in loaded;
 	settings.openScriptureLinksInSidebar = loaded.openScriptureLinksInSidebar === true;
 
 	if (loaded.referenceFormat && !loaded.calloutReferenceFormat) {

@@ -53,3 +53,11 @@ describe('Scripture sidebar state', () => {
 		expect(Object.keys(target ?? {})).toEqual(['bookId', 'chapter', 'anchorVerse']);
 	});
 });
+
+it('round-trips per-view reading preferences through layout and clone without changing other views', () => {
+	const state = parseScriptureSidebarState({ textScale: 137, verseNumbers: 'none' }, settings);
+	expect(cloneScriptureSidebarState(settings, state)).toMatchObject({ textScale: 137, verseNumbers: 'none' });
+	expect(createScriptureSidebarState(settings).verseNumbers).toBeUndefined();
+	expect(parseScriptureSidebarState({ textScale: 300, verseNumbers: 'invalid' }, settings).textScale).toBe(100);
+	expect(parseScriptureSidebarState({ verseNumbers: 'invalid' }, settings).verseNumbers).toBeUndefined();
+});

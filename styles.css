@@ -379,7 +379,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 .bible h4,
 .bible h5,
 .bible h6 {
-    padding-left: var(--bible-heading-indent) !important;
+    padding-left: var(--bible-heading-indent);
 }
 
 /* ‼️ BASIC VERSE NUMBER STYLING */
@@ -388,41 +388,21 @@ body:not(.bible-text-justify) .bible .cm-line {
     color: var(--bible-verse-color);
 }
 
-/* ‼️ LAYOUT SPACING */
-
-/* create gutter spacing - but not for headers */
-.bible .cm-line:not(.HyperMD-header) {
-    position: relative;
-    padding-left: var(--bible-gutter-width) !important;
-}
-
-/* Reading mode: create gutter spacing for paragraphs */
+/* Chapter prose uses the same gutter in Live Preview and Reading view. */
+.bible .cm-line:not(.HyperMD-header),
 .bible p {
     position: relative;
-    padding-left: var(--bible-gutter-width) !important;
+    padding-left: var(--bible-gutter-width);
 }
 
-/* ‼️ OPTION 1: HIDE ALL VERSE NUMBERS */
 .bible-numbers-none sup {
-    display: none !important;
+    display: none;
 }
 
-/* ‼️ OPTION 2: SHOW ONLY FIRST VERSE NUMBER (DEFAULT) */
-
-/* Live Preview mode selectors */
+/* Live Preview wraps each number in an embed. Other inline embeds must stay visible. */
 .bible-numbers-first .cm-line .cm-html-embed:has(sup),
-.bible:not(.bible-numbers-none):not(.bible-numbers-all)
-    .cm-line
-    .cm-html-embed:has(sup) {
-    position: absolute;
-    left: 0;
-    top: var(--bible-verse-top-offset);
-    width: var(--bible-gutter-width);
-    text-align: right;
-    padding-right: 0.4em;
-}
-
-/* Reading mode selectors */
+.bible:not(.bible-numbers-none):not(.bible-numbers-all) .cm-line .cm-html-embed:has(sup),
+.bible-numbers-all .cm-line .cm-html-embed:has(sup):first-of-type,
 .bible-numbers-first p sup:first-of-type,
 .bible:not(.bible-numbers-none):not(.bible-numbers-all) p sup:first-of-type {
     position: absolute;
@@ -433,45 +413,15 @@ body:not(.bible-text-justify) .bible .cm-line {
     padding-right: 0.4em;
 }
 
-/* hide all but first verse number using adjacent sibling selector - Live Preview */
 .bible-numbers-first .cm-line .cm-html-embed:has(sup) ~ .cm-html-embed:has(sup),
-.bible:not(.bible-numbers-none):not(.bible-numbers-all)
-    .cm-line
-    .cm-html-embed:has(sup)
-    ~ .cm-html-embed:has(sup) {
-    display: none;
-}
-
-/* hide all but first verse number - Reading mode */
+.bible:not(.bible-numbers-none):not(.bible-numbers-all) .cm-line .cm-html-embed:has(sup) ~ .cm-html-embed:has(sup),
 .bible-numbers-first p sup:not(:first-of-type),
 .bible:not(.bible-numbers-none):not(.bible-numbers-all) p sup:not(:first-of-type) {
     display: none;
 }
 
-/* ‼️ OPTION 3: SHOW ALL VERSE NUMBERS */
-
-/* Live Preview mode */
-.bible-numbers-all .cm-line .cm-html-embed:has(sup):first-of-type {
-    position: absolute;
-    left: 0;
-    top: var(--bible-verse-top-offset);
-    width: var(--bible-gutter-width);
-    text-align: right;
-    padding-right: 0.4em;
-}
-
-/* Reading mode - ALL verse numbers positioned in margin */
-.bible-numbers-all p sup {
-    position: absolute;
-    left: 0;
-    width: var(--bible-gutter-width);
-    text-align: right;
-    padding-right: 0.4em;
-    font-size: var(--bible-verse-font-size);
-    color: var(--bible-verse-color);
-}
-
-/* Callout: style verse numbers the same as OPTION 3 (show all verses) */
+.bible-numbers-all p sup,
+.bible-numbers-all p:has(br) sup,
 .callout[data-callout="scripture"] sup {
     position: absolute;
     left: 0;
@@ -482,16 +432,8 @@ body:not(.bible-text-justify) .bible .cm-line {
     color: var(--bible-verse-color);
 }
 
-/* In callouts for prose, keep subsequent verse numbers inline like the reading mode rules */
-.callout[data-callout="scripture"] sup:not(:first-of-type) {
-    position: static;
-    width: auto;
-    text-align: inherit;
-    padding-right: 0;
-    margin: 0 0.2em;
-}
-
-/* For prose, keep subsequent verse numbers inline after first */
+/* Hard breaks mark poetry. Keep those numbers in the gutter and prose continuations inline. */
+.callout[data-callout="scripture"] sup:not(:first-of-type),
 .bible-numbers-all p:not(:has(br)) sup:not(:first-of-type) {
     position: static;
     width: auto;
@@ -500,13 +442,7 @@ body:not(.bible-text-justify) .bible .cm-line {
     margin: 0 0.2em;
 }
 
-/* Hard line breaks usually indicate poetry; keep all verse numbers in the margin */
 .bible-numbers-all p:has(br) sup {
-    position: absolute;
-    left: 0;
-    width: var(--bible-gutter-width);
-    text-align: right;
-    padding-right: 0.4em;
     margin: 0;
 }
 
@@ -522,7 +458,9 @@ body:not(.bible-text-justify) .bible .cm-line {
 	container-type: inline-size;
 }
 
-.scripture-sidebar-view {
+.workspace-leaf-content[data-type="scripture-sidebar"] .scripture-sidebar-view {
+	min-height: 0;
+	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -530,9 +468,10 @@ body:not(.bible-text-justify) .bible .cm-line {
 }
 
 .scripture-sidebar-toolbar {
+	flex: none;
 	--scripture-sidebar-responsive-reference-size: var(--scripture-sidebar-reference-size);
 	display: grid;
-	grid-template-columns: minmax(var(--input-height), 1fr) minmax(0, max-content) minmax(var(--input-height), 1fr);
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--size-4-2);
 	align-items: center;
 	padding: var(--size-4-2);
@@ -544,7 +483,6 @@ body:not(.bible-text-justify) .bible .cm-line {
 .scripture-sidebar-reference-form {
 	display: flex;
 	align-items: center;
-	grid-column: 2;
 	justify-self: center;
 	min-width: 0;
 	max-width: 100%;
@@ -605,6 +543,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 }
 
 .scripture-sidebar-translation-control {
+	max-width: 45%;
 	display: inline-flex;
 	align-items: center;
 	flex: 0 0 auto;
@@ -630,7 +569,8 @@ body:not(.bible-text-justify) .bible .cm-line {
 .workspace-leaf-content[data-type="scripture-sidebar"] .scripture-sidebar-reference-form .scripture-sidebar-translation {
 	display: inline-flex;
 	align-items: center;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
+	overflow: hidden;
 	height: auto;
 	min-width: 0;
 	padding: var(--size-2-1) var(--size-2-2) var(--size-2-1) 0;
@@ -653,20 +593,26 @@ body:not(.bible-text-justify) .bible .cm-line {
 	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
 
-.scripture-sidebar-navigation {
+.scripture-sidebar-chapters {
 	display: flex;
-	flex: 0 0 auto;
-	gap: var(--size-2-1);
+	gap: var(--size-4-1);
+	justify-content: space-between;
+	margin: 0 auto var(--size-4-2);
+	max-width: var(--scripture-sidebar-content-width);
+	user-select: none;
 }
 
-.scripture-sidebar-navigation-previous {
-	grid-column: 1;
-	justify-self: start;
+.scripture-sidebar-chapters button.clickable-icon {
+	min-width: 0;
+	min-height: 44px;
+	height: auto;
+	white-space: normal;
+	font-size: var(--font-ui-small);
+	color: var(--text-accent);
 }
 
-.scripture-sidebar-navigation-next {
-	grid-column: 3;
-	justify-self: end;
+.scripture-sidebar-chapters .scripture-sidebar-next {
+	margin-inline-start: auto;
 }
 
 @container (max-width: 30rem) {
@@ -679,7 +625,98 @@ body:not(.bible-text-justify) .bible .cm-line {
 	}
 }
 
+.scripture-sidebar-preferences {
+	flex: none;
+	padding: var(--size-4-2);
+	border-top: var(--border-width) solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	max-height: 45%;
+	overflow: auto;
+	font-size: var(--font-ui-small);
+}
+
+.scripture-sidebar-preferences > * {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	min-height: 44px;
+}
+
+.scripture-sidebar-preferences input[type="range"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.scripture-sidebar-preferences select {
+	min-width: 0;
+	max-width: 60%;
+}
+
+.scripture-sidebar-selection {
+	flex: none;
+	text-align: center;
+	padding: var(--size-4-1);
+	background: var(--background-secondary);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
+@keyframes scripture-sidebar-slide {
+	from { transform: translateX(-8px); opacity: 0; }
+	to { transform: translateX(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.scripture-sidebar-actions button:not([hidden], .scripture-sidebar-fixed) {
+		animation: scripture-sidebar-slide 120ms ease-out;
+	}
+}
+
+.scripture-sidebar-actions {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	flex: none;
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+	border-top: var(--border-width) solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+
+.scripture-sidebar-actions button.clickable-icon[hidden] {
+	display: none;
+}
+
+.scripture-sidebar-actions button.clickable-icon:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	height: auto;
+	min-width: 0;
+	min-height: 44px;
+	padding: 4px 0;
+}
+
+.scripture-sidebar-actions button > span {
+	display: flex;
+	align-items: center;
+	font-size: var(--font-ui-smaller);
+	overflow-wrap: anywhere;
+}
+
+@container (max-width: 395px) {
+	.scripture-sidebar-actions button .scripture-sidebar-action-label {
+		display: none;
+	}
+}
+
+@container (width < 264px) {
+	.scripture-sidebar-actions {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 .scripture-sidebar-reading {
+	overflow-wrap: anywhere;
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
@@ -695,7 +732,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 	max-width: calc(var(--scripture-sidebar-content-width) + var(--scripture-sidebar-gutter-width));
 	margin-inline: auto;
 	font-family: var(--scripture-sidebar-text-font);
-	font-size: var(--scripture-sidebar-text-size);
+	font-size: calc(var(--scripture-sidebar-text-size) * var(--scripture-sidebar-scale, 1));
 	line-height: var(--scripture-sidebar-line-height);
 }
 
@@ -762,10 +799,10 @@ body:not(.bible-text-justify) .bible .cm-line {
 	text-align: center;
 }
 
-.scripture-sidebar-reading.bible-numbers-none sup,
+.scripture-sidebar-reading.bible-numbers-none .scripture-sidebar-verse sup,
 .scripture-sidebar-reading.bible-numbers-first .scripture-sidebar-paragraph .scripture-sidebar-verse:not(:first-child) sup,
 .scripture-sidebar-reading.bible-numbers-first .scripture-sidebar-poetry-line:not(:first-child) sup {
-	display: none !important;
+	display: none;
 }
 
 .scripture-link-warning {
