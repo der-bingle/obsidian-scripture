@@ -57,7 +57,7 @@ export const lookupScriptureList = async (
 				...row,
 				parsedReference: formatReferenceDisplay(
 					verses, name, defaultTranslation, settings.translationDisplay,
-					settings.scriptureListReferenceFormat, { isChapterReference },
+					settings.listReferenceFormat, { isChapterReference },
 				),
 				hasExplicitTranslation: translation !== null,
 				sourcePassage: passage,

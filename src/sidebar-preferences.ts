@@ -1,4 +1,9 @@
-import type { ScriptureSidebarState } from './types';
+import type { ScriptureSidebarState, VerseNumberDisplay } from './types';
+
+const MODE_LABELS: Record<VerseNumberDisplay, string> = { none: 'None', first: 'First', all: 'All' };
+
+// Takes the global verse-number mode, returns the label for the follow-default option
+export const defaultVerseNumbersLabel = (mode: VerseNumberDisplay) => `Default (${MODE_LABELS[mode]})`;
 
 type Preferences = Pick<ScriptureSidebarState, 'textScale' | 'verseNumbers'>;
 
@@ -17,9 +22,8 @@ export const createReadingPreferences = (
 	const reset = size.createEl('button', { text: 'Reset', attr: { type: 'button', 'aria-label': 'Reset text size' } });
 	const numbers = panel.createEl('label', { text: 'Verse numbers' });
 	const select = numbers.createEl('select');
-	for (const [value, text] of Object.entries({ '': 'Use global setting', none: 'None', first: 'First', all: 'All' })) {
-		select.createEl('option', { value, text });
-	}
+	const defaultOption = select.createEl('option', { value: '' });
+	for (const [value, text] of Object.entries(MODE_LABELS)) select.createEl('option', { value, text });
 
 	const show = (open: boolean) => {
 		panel.hidden = !open;
@@ -48,7 +52,8 @@ export const createReadingPreferences = (
 
 	return {
 		close: () => show(false),
-		sync: ({ textScale, verseNumbers }: Preferences) => {
+		sync: ({ textScale, verseNumbers }: Preferences, globalMode: VerseNumberDisplay) => {
+			defaultOption.setText(defaultVerseNumbersLabel(globalMode));
 			output.value = `${textScale}%`;
 			slider.valueAsNumber = textScale;
 			slider.setAttribute('aria-valuetext', output.value);

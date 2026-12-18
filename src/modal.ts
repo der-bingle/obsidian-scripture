@@ -1,5 +1,5 @@
 import { App, Modal, Notice, ButtonComponent, Setting, setIcon } from 'obsidian';
-import type { ScriptureSettings, OnSubmitCallback, BibleTranslation, ReferenceFormat, InsertScriptureFormat } from './types';
+import type { ScriptureSettings, OnSubmitCallback, BibleTranslation, ReferenceFormat, InsertFormat, InsertVerseNumbers } from './types';
 import { BibleDataLoader } from './bible-data-loader';
 import { parseAndLookupReference } from './verse-lookup';
 import { orderTranslations } from './translation-order';
@@ -13,8 +13,8 @@ export class ScriptureModal extends Modal {
 	private translationButtons: ButtonComponent[] = [];
 	private previewEl!: HTMLElement;
 	private initialReference: string;
-	private includeVerseNumbersValue: boolean;
-	private insertScriptureFormat: InsertScriptureFormat;
+	private verseNumbers: InsertVerseNumbers;
+	private insertFormat: InsertFormat;
 	private referenceFormat: ReferenceFormat;
 	private initialCursorPosition: 'start' | 'end';
 	private submitting = false;
@@ -35,9 +35,9 @@ export class ScriptureModal extends Modal {
 		this.initialReference = selection.reference;
 		this.initialCursorPosition = selection.cursorPosition ?? 'end';
 		this.onSubmit = onSubmit;
-		this.includeVerseNumbersValue = settings.includeVerseNumbersOnInsert;
-		this.insertScriptureFormat = mode === 'link' ? 'scripture-callout' : settings.insertScriptureFormat;
-		this.referenceFormat = mode === 'link' ? settings.linkReferenceFormat : settings.calloutReferenceFormat;
+		this.verseNumbers = settings.insertVerseNumbers;
+		this.insertFormat = mode === 'link' ? 'callout' : settings.insertFormat;
+		this.referenceFormat = mode === 'link' ? settings.linkTextFormat : settings.calloutTitleFormat;
 	}
 
 	onOpen(): void {
@@ -62,7 +62,7 @@ export class ScriptureModal extends Modal {
 		}
 		this.createReferenceFormatSelector(contentEl);
 		if (this.mode === 'passage') {
-			this.createIncludeVerseNumbersToggle(contentEl);
+			this.createVerseNumbersSelector(contentEl);
 		}
 		this.createPreview(contentEl);
 		this.createButtons(contentEl);
@@ -146,9 +146,7 @@ export class ScriptureModal extends Modal {
 		const previewContainer = container.createDiv('scripture-preview');
 		previewContainer.createEl('label', { text: 'Preview' });
 
-		this.previewEl = previewContainer.createEl('div', {
-			cls: 'bible-preview-content'
-		});
+		this.previewEl = previewContainer.createDiv({ cls: 'bible-preview-content' });
 
 		this.previewEl.setText('Enter a reference to see preview...');
 	}
@@ -158,25 +156,26 @@ export class ScriptureModal extends Modal {
 			.setName('Output format')
 			.setDesc('How to insert the Scripture text')
 			.addDropdown(dropdown => dropdown
-				.addOption('scripture-callout', 'Scripture callout')
+				.addOption('callout', 'Scripture callout')
 				.addOption('plain-text', 'Plain text')
-				.setValue(this.insertScriptureFormat)
+				.setValue(this.insertFormat)
 				.onChange((value) => {
-					this.insertScriptureFormat = value as InsertScriptureFormat;
+					this.insertFormat = value as InsertFormat;
 				}));
 	}
 
-	private createIncludeVerseNumbersToggle(container: HTMLElement): void {
-		const toggleSetting = container.createDiv('include-verse-numbers');
-		new Setting(toggleSetting)
-			.setName('Include verse numbers')
-			.setDesc('Include verse numbers when inserting multiple verses')
-			.addToggle(toggle => {
-				toggle.setValue(this.includeVerseNumbersValue || false);
-				toggle.onChange((value) => {
-					this.includeVerseNumbersValue = value;
-				});
-			});
+	private createVerseNumbersSelector(container: HTMLElement): void {
+		new Setting(container)
+			.setName('Verse numbers')
+			.setDesc('Which verses get a number when inserting more than one verse')
+			.addDropdown(dropdown => dropdown
+				.addOption('none', 'None')
+				.addOption('all', 'All')
+				.addOption('all-but-first', 'All but the first')
+				.setValue(this.verseNumbers)
+				.onChange((value) => {
+					this.verseNumbers = value as InsertVerseNumbers;
+				}));
 	}
 
 	private createReferenceFormatSelector(container: HTMLElement): void {
@@ -301,10 +300,7 @@ export class ScriptureModal extends Modal {
 				return;
 			}
 
-			// If only a single verse is being inserted, we should not include verse numbers
-			const includeVerseNumbers = verses.length === 1 ? false : !!this.includeVerseNumbersValue;
-
-			this.onSubmit(reference, verses, this.selectedTranslation, includeVerseNumbers, this.insertScriptureFormat, this.referenceFormat);
+			this.onSubmit(reference, verses, this.selectedTranslation, this.verseNumbers, this.insertFormat, this.referenceFormat);
 			this.close();
 		} catch (error) {
 			new Notice('Error processing reference');

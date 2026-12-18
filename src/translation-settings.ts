@@ -26,3 +26,40 @@ export const changeTranslation = (settings: ScriptureSettings, previous: BibleTr
 		: settings.sidebarDefaultTranslation;
 	return { translations, defaultTranslation, sidebarDefaultTranslation };
 };
+
+export interface TranslationFields {
+	filePath: string;
+	name: string;
+	fullName: string;
+	availableAsNotes: boolean;
+	notesDirectory: string;
+}
+
+export type TranslationFieldErrors = Partial<Record<keyof TranslationFields, string>>;
+
+// Takes the dialog's values, returns an error message for each field that cannot be saved
+export const validateTranslationFields = (
+	fields: TranslationFields,
+	settings: ScriptureSettings,
+	previous: BibleTranslation | null,
+	normalize: (path: string) => string = path => path,
+): TranslationFieldErrors => {
+	const others = settings.translations.filter(item => item !== previous);
+	const errors: TranslationFieldErrors = {};
+	const filePath = fields.filePath.trim();
+	const name = fields.name.trim();
+
+	if (!filePath) errors.filePath = 'Choose a Bible data file.';
+	else if (others.some(item => normalize(item.filePath) === normalize(filePath))) {
+		errors.filePath = 'Another translation already uses this file.';
+	}
+	if (!name) errors.name = 'Enter an abbreviation.';
+	else if (others.some(item => item.name.toUpperCase() === name.toUpperCase())) {
+		errors.name = `A translation named ${name} is already configured.`;
+	}
+	if (!fields.fullName.trim()) errors.fullName = 'Enter a full name.';
+	if (fields.availableAsNotes && !fields.notesDirectory.trim()) {
+		errors.notesDirectory = 'Choose the folder that holds the chapter notes.';
+	}
+	return errors;
+};

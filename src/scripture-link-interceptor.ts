@@ -15,7 +15,7 @@ export const registerScriptureLinkInterceptor = (
 	openSidebar: (target: ScriptureSidebarNavigationTarget) => Promise<boolean>,
 ): void => {
 	const handleLink = (event: MouseEvent | TouchEvent, linktext: string, sourcePath: string): boolean => {
-		if (!getSettings().openScriptureLinksInSidebar) return false;
+		if (getSettings().linkDestination !== 'sidebar') return false;
 		const { path, subpath } = parseLinktext(linktext);
 		if (!path) return false;
 		const anchorVerse = getScriptureLinkVerse(subpath);
@@ -34,7 +34,7 @@ export const registerScriptureLinkInterceptor = (
 	};
 
 	const handleEditorLink = (event: MouseEvent | TouchEvent, view: EditorView, x: number, y: number): boolean => {
-		if (!getSettings().openScriptureLinksInSidebar
+		if (getSettings().linkDestination !== 'sidebar'
 			|| !view.state.field(editorLivePreviewField, false)) return false;
 		const info = view.state.field(editorInfoField, false);
 		const position = view.posAtCoords({ x, y });

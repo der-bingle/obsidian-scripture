@@ -44,27 +44,35 @@ export interface BibleVerseData {
 	poetry?: boolean;
 }
 
-// Translation configuration
+// Translation configuration. `name`, `availableAsNotes` and `notesDirectory` are read by
+// other plugins through the API and by atomwise from data.json, so they keep these names.
 export interface BibleTranslation {
 	name: string;
 	fullName: string;
 	filePath: string;
 	availableAsNotes?: boolean;
 	notesDirectory?: string;
-	isValid?: boolean;
-	errorMessage?: string;
 }
 
 export type ReferenceFormat = 'full-name' | 'standard-abbrev' | 'english-abbrev' | 'chapter-verse';
-export type InsertScriptureFormat = 'scripture-callout' | 'plain-text';
+/** Verse numbers shown while reading: chapter notes, sidebars and hover previews. */
+export type VerseNumberDisplay = 'none' | 'first' | 'all';
+/** Verse numbers written into inserted or copied passages, including API callouts. */
+export type InsertVerseNumbers = 'none' | 'all' | 'all-but-first';
+export type InsertFormat = 'callout' | 'plain-text';
+export type TranslationDisplay = 'never' | 'always' | 'except-default';
+export type CalloutFolding = 'not-foldable' | 'foldable-expanded' | 'foldable-collapsed';
 export type LinkPathFormat = 'configured-path' | 'basename';
-export type ScriptureListReferenceAction = 'note' | 'sidebar';
+export type LinkTargetTranslation = 'default' | 'passage';
+/** Where a clicked chapter link or list reference opens. */
+export type ReferenceDestination = 'note' | 'sidebar';
+export type ListSourceOrder = 'as-written' | 'book';
 export type ScriptureSidebarSide = 'left' | 'right';
 
 export interface ScriptureSidebarState {
 	instanceId: string;
 	textScale: number;
-	verseNumbers?: 'none' | 'first' | 'all';
+	verseNumbers?: VerseNumberDisplay;
 	translation: string;
 	bookId: string;
 	chapter: number;
@@ -74,57 +82,66 @@ export interface ScriptureSidebarState {
 	lastUsedAt: number;
 }
 
-// Plugin settings interface
+export const SETTINGS_VERSION = 2;
+
+// Stored in data.json. Keys follow the settings tab's sections. Device-local state, such as the
+// last sidebar position, lives in app local storage instead.
 export interface ScriptureSettings {
+	settingsVersion: typeof SETTINGS_VERSION;
+
+	// Translations
 	translations: BibleTranslation[];
 	defaultTranslation: string;
-	insertScriptureFormat: InsertScriptureFormat;
-	verseNumbers: 'include' | 'exclude' | 'exclude-first';
-	translationDisplay: 'never' | 'always' | 'except-default';
-	calloutReferenceFormat: ReferenceFormat;
-	linkReferenceFormat: ReferenceFormat;
-	scriptureListReferenceFormat: ReferenceFormat;
-	scriptureListReferenceAction: ScriptureListReferenceAction;
-	scriptureListReformatSource: boolean;
-	scriptureListSourceReferenceFormat: ReferenceFormat;
-	scriptureListReorderSourceByBook: boolean;
-	linkingStrategy: 'default-translation' | 'verse-translation';
-	linkPathFormat: LinkPathFormat;
-	includeHiddenLinks: boolean;
-	/** Default for the insert modal: whether to include verse numbers when inserting multi-verse callouts */
-	includeVerseNumbersOnInsert: boolean;
-	calloutFolding: 'not-foldable' | 'foldable-expanded' | 'foldable-collapsed';
-	verseNumbersVisible: boolean;
-	verseNumberDisplayMode: 'first' | 'all';
+	translationDisplay: TranslationDisplay;
+
+	// Sidebar
 	sidebarDefaultTranslation: string;
-	openScriptureLinksInSidebar: boolean;
-	lastSidebarState: ScriptureSidebarState | null;
+	readingVerseNumbers: VerseNumberDisplay;
+
+	// Inserted passages
+	insertFormat: InsertFormat;
+	calloutTitleFormat: ReferenceFormat;
+	insertVerseNumbers: InsertVerseNumbers;
+	calloutFolding: CalloutFolding;
+	calloutVerseLinks: boolean;
+
+	// Links
+	linkTextFormat: ReferenceFormat;
+	linkTargetTranslation: LinkTargetTranslation;
+	linkPathFormat: LinkPathFormat;
+	linkDestination: ReferenceDestination;
+	hoverPreviews: boolean;
+
+	// Scripture lists
+	listReferenceFormat: ReferenceFormat;
+	listReferenceDestination: ReferenceDestination;
+	listSourceFormatting: boolean;
+	listSourceReferenceFormat: ReferenceFormat;
+	listSourceOrder: ListSourceOrder;
 }
 
-// Default settings
 export const DEFAULT_SETTINGS: ScriptureSettings = {
+	settingsVersion: SETTINGS_VERSION,
 	translations: [],
 	defaultTranslation: '',
-	insertScriptureFormat: 'scripture-callout',
-	verseNumbers: 'exclude',
 	translationDisplay: 'except-default',
-	calloutReferenceFormat: 'full-name',
-	linkReferenceFormat: 'standard-abbrev',
-	scriptureListReferenceFormat: 'full-name',
-	scriptureListReferenceAction: 'note',
-	scriptureListReformatSource: false,
-	scriptureListSourceReferenceFormat: 'standard-abbrev',
-	scriptureListReorderSourceByBook: false,
-	linkingStrategy: 'default-translation',
-	linkPathFormat: 'configured-path',
-	includeHiddenLinks: false,
-	includeVerseNumbersOnInsert: false,
-	calloutFolding: 'not-foldable',
-	verseNumbersVisible: true,
-	verseNumberDisplayMode: 'first',
 	sidebarDefaultTranslation: '',
-	openScriptureLinksInSidebar: false,
-	lastSidebarState: null
+	readingVerseNumbers: 'first',
+	insertFormat: 'callout',
+	calloutTitleFormat: 'full-name',
+	insertVerseNumbers: 'none',
+	calloutFolding: 'not-foldable',
+	calloutVerseLinks: false,
+	linkTextFormat: 'standard-abbrev',
+	linkTargetTranslation: 'default',
+	linkPathFormat: 'configured-path',
+	linkDestination: 'note',
+	hoverPreviews: true,
+	listReferenceFormat: 'full-name',
+	listReferenceDestination: 'note',
+	listSourceFormatting: false,
+	listSourceReferenceFormat: 'standard-abbrev',
+	listSourceOrder: 'as-written',
 };
 
 // Modal callback type
@@ -132,8 +149,8 @@ export type OnSubmitCallback = (
 	reference: string,
 	verses: BibleVerse[],
 	translation: string,
-	includeVerseNumbers: boolean,
-	insertScriptureFormat: InsertScriptureFormat,
+	verseNumbers: InsertVerseNumbers,
+	insertFormat: InsertFormat,
 	referenceFormat: ReferenceFormat
 ) => void;
 
@@ -156,6 +173,29 @@ export interface ProcessedReference {
 
 // Public API interface for plugin interoperability
 export interface ScriptureAPI {
+	/**
+	 * Version of the read contract. Members of this interface only change with a version bump.
+	 * Arrived in contract version 2.
+	 */
+	readonly version: number;
+
+	/**
+	 * The user's preferences, mapped to stable public names that are decoupled from storage keys.
+	 * Returns a freshly built, deeply frozen copy on every call.
+	 * Arrived in contract version 2.
+	 */
+	getPreferences(): ScripturePreferences;
+
+	/**
+	 * Build wikilinks to chapter notes using the user's link settings (target translation, path
+	 * format and link text format). Never throws for individual failures: unresolvable references,
+	 * or vaults with no chapter notes, come back with a null link and an error message.
+	 * Arrived in contract version 2.
+	 * @param references - Scripture reference inputs; a translation suffix such as "John 3:16 CSB" is honored
+	 * @param options - Optional overrides applied to every reference
+	 */
+	formatLinks(references: string[], options?: ScriptureLinkOptions): Promise<ScriptureLinkResult[]>;
+
 	/**
 	 * Get the currently configured primary/default translation
 	 * @returns The translation object, or null if none configured
@@ -237,9 +277,9 @@ export interface ScriptureAPI {
 export interface ScriptureCalloutOptions {
 	/** Translation name (e.g., "CSB"). Defaults to the reference's own suffix, then the default translation. */
 	translation?: string;
-	/** Force verse numbers on or off. Omit to use the `verseNumbers` setting. */
+	/** Force verse numbers on or off. Omit to follow the `insertVerseNumbers` setting. */
 	includeVerseNumbers?: boolean;
-	/** Override the callout reference format. Omit to use `calloutReferenceFormat`. */
+	/** Override the callout reference format. Omit to use `calloutTitleFormat`. */
 	referenceFormat?: ReferenceFormat;
 }
 
@@ -250,4 +290,45 @@ export interface ScriptureCalloutResult {
 	callout: string | null;
 	/** Why the reference failed to resolve, when applicable */
 	error?: string;
+}
+
+export interface ScriptureLinkOptions {
+	/** Translation name (e.g., "CSB"). Defaults to the reference's own suffix, then the default translation. */
+	translation?: string;
+	/** Link text used for every reference in the call. Omit to use the user's `links.textFormat`. */
+	displayText?: string;
+}
+
+export interface ScriptureLinkResult {
+	/** The reference as supplied by the caller */
+	reference: string;
+	/** The wikilink, or null when the reference could not be resolved or no chapter notes exist */
+	link: string | null;
+	/** Why the link could not be built, when applicable */
+	error?: string;
+}
+
+/** The user's Scripture preferences as exposed through the API (contract version 2). */
+export interface ScripturePreferences {
+	defaultTranslation: string;
+	translationDisplay: TranslationDisplay;
+	readingVerseNumbers: VerseNumberDisplay;
+	links: {
+		textFormat: ReferenceFormat;
+		pathFormat: LinkPathFormat;
+		/** The effective value: always 'default' unless two or more translations have chapter notes */
+		targetTranslation: LinkTargetTranslation;
+		destination: ReferenceDestination;
+	};
+	inserts: {
+		format: InsertFormat;
+		calloutTitleFormat: ReferenceFormat;
+		verseNumbers: InsertVerseNumbers;
+		calloutFolding: CalloutFolding;
+		calloutVerseLinks: boolean;
+	};
+	lists: {
+		referenceFormat: ReferenceFormat;
+		referenceDestination: ReferenceDestination;
+	};
 }

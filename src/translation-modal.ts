@@ -1,110 +1,173 @@
-import { App, Setting, Notice, Modal, TextComponent, ButtonComponent, ToggleComponent, normalizePath } from 'obsidian';
+import { App, ButtonComponent, Modal, Setting, TextComponent, ToggleComponent, normalizePath } from 'obsidian';
+import { ConfirmModal } from './confirm-modal';
 import { FileSuggest, FolderSuggest } from './file-suggest';
-import type { BibleTranslation } from './types';
+import { changeTranslation, validateTranslationFields } from './translation-settings';
+import type { TranslationFieldErrors, TranslationFields } from './translation-settings';
+import type { BibleTranslation, ScriptureSettings } from './types';
 
 type SubmitTranslation = (translation: BibleTranslation, isCurrent: () => boolean) => Promise<boolean>;
+type RemoveTranslation = (translation: BibleTranslation) => Promise<void>;
+
+// Takes the translation being removed, returns the confirmation text
+const describeRemoval = (settings: ScriptureSettings, translation: BibleTranslation): string => {
+	const base = `Scripture stops reading ${translation.filePath}. The file and any chapter notes stay in your vault.`;
+	if (settings.defaultTranslation !== translation.name) return base;
+	const { defaultTranslation } = changeTranslation(settings, translation, null);
+	return defaultTranslation ? `${base} ${defaultTranslation} becomes the default translation.` : base;
+};
 
 export class TranslationModal extends Modal {
-	private translation: BibleTranslation | null;
-	private onSubmit: SubmitTranslation;
 	private nameInput!: TextComponent;
 	private fullNameInput!: TextComponent;
 	private pathInput!: TextComponent;
-	private availableAsNotesToggle!: ToggleComponent;
+	private notesToggle!: ToggleComponent;
 	private notesDirectoryInput!: TextComponent;
 	private notesDirectorySetting!: Setting;
+	private submitButton!: ButtonComponent;
+	private readonly errorEls = new Map<keyof TranslationFields, HTMLElement>();
 
-	constructor(app: App, translation: BibleTranslation | null, onSubmit: SubmitTranslation) {
+	constructor(
+		app: App,
+		private readonly translation: BibleTranslation | null,
+		private readonly settings: ScriptureSettings,
+		private readonly onSubmit: SubmitTranslation,
+		private readonly onRemove: RemoveTranslation,
+	) {
 		super(app);
-		this.translation = translation;
-		this.onSubmit = onSubmit;
 	}
 
 	onOpen(): void {
 		const { contentEl } = this;
 		this.setTitle(this.translation ? 'Edit translation' : 'Add translation');
 
-		// File path
-		new Setting(contentEl)
-			.setName('File path')
-			.setDesc('Path to the translation json file (relative to vault root). Selecting a file autofills the name and full name below.')
-			.addText(text => {
+		this.addTextField(contentEl, 'filePath', 'Bible data file',
+			'A JSON file in this vault. Choosing one fills in the names below.',
+			'Example: Bible/ESV/esv.json', this.translation?.filePath, text => {
 				this.pathInput = text;
-				text
-					.setPlaceholder('Bible/ESV/esv.json')
-					.setValue(this.translation?.filePath || '')
-					.onChange(() => void this.autofillFromPath());
-				new FileSuggest(this.app, text.inputEl, 'json');
+				const usedElsewhere = new Set(this.settings.translations
+					.filter(item => item !== this.translation)
+					.map(item => normalizePath(item.filePath)));
+				new FileSuggest(this.app, text.inputEl, 'json', file => usedElsewhere.has(file.path));
+				text.onChange(() => void this.autofillFromPath());
 			});
 
-		// Translation name
-		new Setting(contentEl)
-			.setName('Translation name')
-			.setDesc('A short name for this translation (e.g., ESV, NIV, CSB)')
-			.addText(text => {
-				this.nameInput = text;
-				text
-					.setPlaceholder('ESV')
-					.setValue(this.translation?.name || '');
-			});
+		this.addTextField(contentEl, 'name', 'Abbreviation',
+			'Used after references, as in John 3:16 ESV. Must be unique.',
+			'Example: ESV', this.translation?.name, text => { this.nameInput = text; });
 
-		// Translation full name
-		new Setting(contentEl)
-			.setName('Full name')
-			.setDesc('The full name of this translation (e.g., English Standard Version (ESV))')
-			.addText(text => {
-				this.fullNameInput = text;
-				text
-					.setPlaceholder('English Standard Version (ESV)')
-					.setValue(this.translation?.fullName || '');
-			});
+		this.addTextField(contentEl, 'fullName', 'Full name', 'Shown in menus.',
+			'Example: English Standard Version', this.translation?.fullName, text => { this.fullNameInput = text; });
 
-		// Available as notes toggle
 		new Setting(contentEl)
-			.setName('Available as Scripture notes in the vault')
-			.setDesc('Check if this translation has Scripture chapter notes in your vault')
+			.setName('Chapter notes')
+			.setDesc('Turn on if this vault has a note for each chapter of this translation.')
 			.addToggle(toggle => {
-				this.availableAsNotesToggle = toggle;
+				this.notesToggle = toggle;
 				toggle
-					.setValue(this.translation?.availableAsNotes || false)
-					.onChange((value) => {
-						this.toggleNotesDirectoryVisibility(value);
+					.setValue(this.translation?.availableAsNotes ?? false)
+					.onChange(value => {
+						this.notesDirectorySetting.settingEl.toggle(value);
+						if (!value) this.clearError('notesDirectory');
 					});
+				toggle.toggleEl.setAttribute('aria-label', 'Chapter notes');
 			});
 
-		// Notes directory (initially hidden if not available as notes)
-		this.notesDirectorySetting = new Setting(contentEl)
-			.setName('Scripture notes directory')
-			.setDesc('Path to the directory containing Scripture chapter notes (relative to vault root)')
-			.addText(text => {
+		this.notesDirectorySetting = this.addTextField(contentEl, 'notesDirectory', 'Chapter notes folder',
+			'The folder that holds them.', 'Example: Bible/ESV', this.translation?.notesDirectory, text => {
 				this.notesDirectoryInput = text;
-				text
-					.setPlaceholder('Bible/ESV/')
-					.setValue(this.translation?.notesDirectory || '');
 				new FolderSuggest(this.app, text.inputEl);
 			});
+		this.notesDirectorySetting.settingEl.toggle(this.translation?.availableAsNotes ?? false);
 
-		// Set initial visibility
-		this.toggleNotesDirectoryVisibility(this.translation?.availableAsNotes || false);
-
-		// Buttons
-		const buttonContainer = contentEl.createDiv({ cls: 'scripture-modal-button-row' });
-
-		new ButtonComponent(buttonContainer)
-			.setButtonText('Cancel')
-			.onClick(() => this.close());
-
-		const submit = new ButtonComponent(buttonContainer)
-			.setButtonText(this.translation ? 'Update' : 'Add')
-			.setCta()
-			.onClick(() => void this.handleSubmit(submit));
-
-		// Focus file path input
-		window.setTimeout(() => this.pathInput.inputEl.focus(), 100);
+		this.addButtons(contentEl);
+		// Obsidian focuses the first field on open. A filled path field would show its suggestions over the next
+		// field, so editing starts in Abbreviation instead.
+		const firstField = this.translation ? this.nameInput : this.pathInput;
+		this.contentEl.win.setTimeout(() => firstField.inputEl.focus(), 100);
 	}
 
-	private toggleNotesDirectoryVisibility(show: boolean): void {
-		this.notesDirectorySetting.settingEl.toggleClass('scripture-setting-hidden', !show);
+	// Adds a labelled text row with an inline error slot and Enter-to-submit
+	private addTextField(
+		container: HTMLElement,
+		field: keyof TranslationFields,
+		label: string,
+		desc: string,
+		placeholder: string,
+		value: string | undefined,
+		configure: (text: TextComponent) => void,
+	): Setting {
+		const setting = new Setting(container).setName(label).setDesc(desc);
+		setting.addText(text => {
+			text.setPlaceholder(placeholder).setValue(value ?? '');
+			text.inputEl.setAttribute('aria-label', label);
+			text.inputEl.addEventListener('input', () => this.clearError(field));
+			text.inputEl.addEventListener('keydown', event => {
+				if (event.key === 'Enter' && !event.isComposing && !event.defaultPrevented) {
+					event.preventDefault();
+					void this.handleSubmit();
+				}
+			});
+			configure(text);
+		});
+		this.errorEls.set(field, setting.infoEl.createDiv({ cls: 'scripture-field-error', attr: { role: 'alert' } }));
+		return setting;
+	}
+
+	private addButtons(container: HTMLElement): void {
+		const row = container.createDiv({ cls: 'scripture-modal-button-row' });
+		const previous = this.translation;
+		if (previous) {
+			new ButtonComponent(row)
+				.setButtonText('Remove')
+				.setDestructive()
+				.onClick(() => this.confirmRemoval(previous))
+				.buttonEl.addClass('scripture-modal-button-start');
+		}
+		new ButtonComponent(row).setButtonText('Cancel').onClick(() => this.close());
+		this.submitButton = new ButtonComponent(row)
+			.setButtonText(previous ? 'Save' : 'Add translation')
+			.setCta()
+			.onClick(() => void this.handleSubmit());
+	}
+
+	private confirmRemoval(translation: BibleTranslation): void {
+		new ConfirmModal(
+			this.app,
+			`Remove ${translation.name}?`,
+			describeRemoval(this.settings, translation),
+			'Remove',
+			async () => {
+				await this.onRemove(translation);
+				this.close();
+			},
+		).open();
+	}
+
+	private showErrors(errors: TranslationFieldErrors): void {
+		for (const [field, el] of this.errorEls) {
+			const message = errors[field];
+			el.setText(message ?? '');
+			const input = this.inputFor(field);
+			if (message) input?.setAttribute('aria-invalid', 'true');
+			else input?.removeAttribute('aria-invalid');
+		}
+		const first = (Object.keys(errors) as (keyof TranslationFields)[])[0];
+		if (first) this.inputFor(first)?.focus();
+	}
+
+	private clearError(field: keyof TranslationFields): void {
+		this.errorEls.get(field)?.setText('');
+		this.inputFor(field)?.removeAttribute('aria-invalid');
+	}
+
+	private inputFor(field: keyof TranslationFields): HTMLInputElement | undefined {
+		const inputs: Partial<Record<keyof TranslationFields, TextComponent | undefined>> = {
+			filePath: this.pathInput,
+			name: this.nameInput,
+			fullName: this.fullNameInput,
+			notesDirectory: this.notesDirectoryInput,
+		};
+		return inputs[field]?.inputEl;
 	}
 
 	private async autofillFromPath(): Promise<void> {
@@ -125,50 +188,48 @@ export class TranslationModal extends Modal {
 		const { translation, fullName } = data as Record<string, unknown>;
 		if (typeof translation === 'string' && translation.trim() !== '') {
 			this.nameInput.setValue(translation.trim());
+			this.clearError('name');
 		}
 		if (typeof fullName === 'string' && fullName.trim() !== '') {
 			this.fullNameInput.setValue(fullName.trim());
+			this.clearError('fullName');
 		}
 	}
 
-	private validateForm(): boolean {
-		const nameValid = this.nameInput.getValue().trim() !== '';
-		const fullNameValid = this.fullNameInput.getValue().trim() !== '';
-		const pathValid = this.pathInput.getValue().trim() !== '';
-
-		// If available as notes is checked, notes directory is required
-		const notesValid = !this.availableAsNotesToggle.getValue() ||
-			this.notesDirectoryInput.getValue().trim() !== '';
-
-		return nameValid && fullNameValid && pathValid && notesValid;
+	private readFields(): TranslationFields {
+		return {
+			filePath: this.pathInput.getValue(),
+			name: this.nameInput.getValue(),
+			fullName: this.fullNameInput.getValue(),
+			availableAsNotes: this.notesToggle.getValue(),
+			notesDirectory: this.notesDirectoryInput.getValue(),
+		};
 	}
 
-	private async handleSubmit(submit: ButtonComponent): Promise<void> {
-		if (!this.validateForm()) {
-			new Notice('Please fill in all required fields');
-			return;
-		}
+	private async handleSubmit(): Promise<void> {
+		if (this.submitButton.buttonEl.disabled) return;
+		const fields = this.readFields();
+		const errors = validateTranslationFields(fields, this.settings, this.translation, normalizePath);
+		this.showErrors(errors);
+		if (Object.keys(errors).length > 0) return;
 
 		const translation: BibleTranslation = {
-			name: this.nameInput.getValue().trim(),
-			fullName: this.fullNameInput.getValue().trim(),
-			filePath: normalizePath(this.pathInput.getValue().trim()),
-			availableAsNotes: this.availableAsNotesToggle.getValue(),
-			notesDirectory: this.availableAsNotesToggle.getValue()
-				? normalizePath(this.notesDirectoryInput.getValue().trim())
-				: undefined
+			name: fields.name.trim(),
+			fullName: fields.fullName.trim(),
+			filePath: normalizePath(fields.filePath.trim()),
+			availableAsNotes: fields.availableAsNotes,
+			notesDirectory: fields.availableAsNotes ? normalizePath(fields.notesDirectory.trim()) : undefined,
 		};
 
-		submit.setDisabled(true);
+		this.submitButton.setDisabled(true);
 		try {
-			if (await this.onSubmit(translation, () => submit.buttonEl.isConnected)) this.close();
+			if (await this.onSubmit(translation, () => this.submitButton.buttonEl.isConnected)) this.close();
 		} finally {
-			submit.setDisabled(false);
+			this.submitButton.setDisabled(false);
 		}
 	}
 
 	onClose(): void {
-		const { contentEl } = this;
-		contentEl.empty();
+		this.contentEl.empty();
 	}
 }

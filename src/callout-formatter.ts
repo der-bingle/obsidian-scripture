@@ -1,6 +1,6 @@
 import type { Editor, EditorPosition } from 'obsidian';
 import { detectReferences } from 'scripture-references';
-import type { BibleVerse, ReferenceFormat, ScriptureSettings } from './types';
+import type { BibleVerse, InsertVerseNumbers, ReferenceFormat, ScriptureSettings } from './types';
 import { formatReferenceDisplay } from './reference-format';
 import { resolveScriptureLink } from './scripture-link';
 
@@ -16,35 +16,35 @@ export class CalloutFormatter {
 		this.settings = settings;
 	}
 
-	insertScriptureCallout(editor: Editor, reference: string, verses: BibleVerse[], translation: string, includeVerseNumbers: boolean, referenceFormat?: ReferenceFormat, insertionTarget?: InsertionTarget): void {
-		const callout = this.formatCallout(reference, verses, translation, includeVerseNumbers, referenceFormat);
+	insertScriptureCallout(editor: Editor, reference: string, verses: BibleVerse[], translation: string, verseNumbers: InsertVerseNumbers | undefined, referenceFormat?: ReferenceFormat, insertionTarget?: InsertionTarget): void {
+		const callout = this.formatCallout(reference, verses, translation, verseNumbers, referenceFormat);
 		this.insertText(editor, callout, insertionTarget);
 	}
 
-	insertPlainText(editor: Editor, verses: BibleVerse[], includeVerseNumbers: boolean, insertionTarget?: InsertionTarget): void {
-		const plainText = this.formatPlainText(verses, includeVerseNumbers);
+	insertPlainText(editor: Editor, verses: BibleVerse[], verseNumbers: InsertVerseNumbers | undefined, insertionTarget?: InsertionTarget): void {
+		const plainText = this.formatPlainText(verses, verseNumbers);
 		this.insertText(editor, plainText, insertionTarget);
 	}
 
-	formatPlainText(verses: BibleVerse[], includeVerseNumbers?: boolean): string {
+	formatPlainText(verses: BibleVerse[], verseNumbers?: InsertVerseNumbers): string {
 		// Format each verse according to settings
-		const formattedVerses = verses.map((verse, index) => this.formatVerse(verse, index, verses.length, includeVerseNumbers));
+		const formattedVerses = verses.map((verse, index) => this.formatVerse(verse, index, verses.length, verseNumbers));
 
 		return this.joinFormattedVerses(verses, formattedVerses);
 	}
 
 	/**
 	 * Build a scripture callout block.
-	 * When `includeVerseNumbers` is omitted, the global `verseNumbers` setting decides.
+	 * When `verseNumbers` is omitted, the `insertVerseNumbers` setting decides.
 	 */
-	formatCallout(reference: string, verses: BibleVerse[], translation: string, includeVerseNumbers?: boolean, referenceFormat?: ReferenceFormat): string {
+	formatCallout(reference: string, verses: BibleVerse[], translation: string, verseNumbers?: InsertVerseNumbers, referenceFormat?: ReferenceFormat): string {
 		// Create properly formatted reference with full book name
-		const formattedReference = this.formatScriptureLink(reference, verses, translation, referenceFormat || this.settings.calloutReferenceFormat);
+		const formattedReference = this.formatScriptureLink(reference, verses, translation, referenceFormat || this.settings.calloutTitleFormat);
 		const foldingIndicator = this.getFoldingIndicator();
 		const header = `> [!scripture]${foldingIndicator} ${formattedReference}`;
 		
 		// Format each verse according to settings
-		const formattedVerses = verses.map((verse, index) => this.formatVerse(verse, index, verses.length, includeVerseNumbers));
+		const formattedVerses = verses.map((verse, index) => this.formatVerse(verse, index, verses.length, verseNumbers));
 
 		// Join verses while preserving paragraph breaks.
 		// If a verse has `newParagraph === true`, insert a blank line before it;
@@ -68,7 +68,7 @@ export class CalloutFormatter {
 
 	private generateHiddenLinks(verses: BibleVerse[], translation: string): string | null {
 		// Only generate hidden links if setting is enabled and there are multiple verses
-		if (!this.settings.includeHiddenLinks || verses.length <= 1) {
+		if (!this.settings.calloutVerseLinks || verses.length <= 1) {
 			return null;
 		}
 
@@ -86,7 +86,7 @@ export class CalloutFormatter {
 		reference: string | { isChapterReference: boolean },
 		verses: BibleVerse[],
 		translation: string,
-		referenceFormat: ReferenceFormat = this.settings.linkReferenceFormat,
+		referenceFormat: ReferenceFormat = this.settings.linkTextFormat,
 	): string {
 		if (verses.length === 0) {
 			return '';
@@ -116,7 +116,7 @@ export class CalloutFormatter {
 		return resolution.target ? `[[${resolution.target}|${displayText}]]` : displayText;
 	}
 
-	private formatVerse(verse: BibleVerse, index: number, totalVerses: number, includeVerseNumbers?: boolean): string {
+	private formatVerse(verse: BibleVerse, index: number, totalVerses: number, verseNumbers?: InsertVerseNumbers): string {
 		// Start with the verse content, joining multiple lines with newlines
 		let content = verse.content.join('\n');
 		
@@ -127,28 +127,17 @@ export class CalloutFormatter {
 		}
 		
 		// Add verse number based on settings
-		const versePrefix = this.getVersePrefix(verse.verse, index, includeVerseNumbers);
+		const versePrefix = this.getVersePrefix(verse.verse, index, totalVerses, verseNumbers);
 		
 		return `${versePrefix}${content}`;
 	}
 
-	private getVersePrefix(verseNumber: number, index: number, includeVerseNumbers?: boolean): string {
-		// If includeVerseNumbers is explicitly false, suppress numbers.
-		if (includeVerseNumbers === false) return '';
-
-		// If includeVerseNumbers is explicitly true, force inclusion for all verses.
-		if (includeVerseNumbers === true) return `<sup>${verseNumber}</sup>`;
-
-		// Otherwise (undefined): determine behavior based on global settings
-		switch (this.settings.verseNumbers) {
-			case 'include':
-				return `<sup>${verseNumber}</sup>`;
-			case 'exclude-first':
-				return index === 0 ? '' : `<sup>${verseNumber}</sup>`;
-			case 'exclude':
-			default:
-				return '';
-		}
+	// Single-verse passages never get a number; otherwise the mode decides which verses do
+	private getVersePrefix(verseNumber: number, index: number, totalVerses: number, verseNumbers?: InsertVerseNumbers): string {
+		const mode = verseNumbers ?? this.settings.insertVerseNumbers;
+		if (totalVerses <= 1 || mode === 'none') return '';
+		if (mode === 'all-but-first' && index === 0) return '';
+		return `<sup>${verseNumber}</sup>`;
 	}
 
 	private formatAsCalloutLines(text: string): string {

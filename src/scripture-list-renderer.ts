@@ -208,7 +208,7 @@ export class ScriptureListRenderer {
 			anchorVerse: verse,
 		} : null;
 		const openInSidebar = this.callbacks.onOpenInSidebar;
-		const canOpenInSidebar = this.settings.scriptureListReferenceAction === 'sidebar'
+		const canOpenInSidebar = this.settings.listReferenceDestination === 'sidebar'
 			&& !!openInSidebar
 			&& !!sidebarTarget;
 		if (!resolution.target && !canOpenInSidebar) {
@@ -363,7 +363,7 @@ export class ScriptureListRenderer {
 		renderContext: ScriptureListRenderContext,
 		position: ScriptureListButtonPosition
 	): void {
-		const buttonContainer = container.createEl('div', {
+		const buttonContainer = container.createDiv({
 			cls: `scripture-list-edit-container scripture-list-edit-${position}`
 		});
 

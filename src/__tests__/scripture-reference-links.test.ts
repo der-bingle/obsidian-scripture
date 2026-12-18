@@ -6,7 +6,7 @@ import type { ScriptureSettings } from '../types';
 const settings: ScriptureSettings = {
 	...DEFAULT_SETTINGS,
 	defaultTranslation: 'CSB',
-	linkReferenceFormat: 'full-name',
+	linkTextFormat: 'full-name',
 	translations: [{
 		name: 'CSB',
 		fullName: 'Christian Standard Bible',
@@ -26,7 +26,7 @@ describe('scripture reference link conversion', () => {
 	});
 
 	it('honors the reference and path format settings', () => {
-		const configured = { ...settings, linkReferenceFormat: 'standard-abbrev' as const, linkPathFormat: 'basename' as const };
+		const configured = { ...settings, linkTextFormat: 'standard-abbrev' as const, linkPathFormat: 'basename' as const };
 		expect(convertScriptureReferencesToLinks('Jas. 1:16-18 and Mark 9', configured).text)
 			.toBe('[[James 1#16|Jas 1:16–18]] and [[Mark 9|Mrk 9]]');
 	});

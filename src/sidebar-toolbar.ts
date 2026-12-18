@@ -7,6 +7,7 @@ interface ToolbarActions {
 	copy: (action: CopyAction) => void;
 	clear: () => void;
 	openFromClipboard: () => Promise<void>;
+	openSettings: () => void;
 }
 
 export const createSidebarToolbar = (parent: HTMLElement, actions: ToolbarActions) => {
@@ -38,6 +39,7 @@ export const createSidebarToolbar = (parent: HTMLElement, actions: ToolbarAction
 		const menu = new Menu();
 		menu.addItem(item => item.setTitle('Open sidebar from clipboard').setIcon('clipboard-paste')
 			.onClick(actions.openFromClipboard));
+		menu.addItem(item => item.setTitle('Scripture settings').setIcon('settings').onClick(actions.openSettings));
 		const rect = more.getBoundingClientRect();
 		menu.showAtPosition({ x: rect.left, y: rect.top }, more.ownerDocument);
 	});

@@ -15,7 +15,7 @@ const isValidListReference = (row: ProcessedReference | undefined): row is Proce
 	Boolean(row && !row.error && row.verses?.length);
 
 // Older settings allowed bookless source, which cannot be read back independently.
-export const listSourceFormat = ({ scriptureListSourceReferenceFormat: format }: ScriptureSettings) =>
+export const listSourceFormat = ({ listSourceReferenceFormat: format }: ScriptureSettings) =>
 	format === 'chapter-verse' ? 'full-name' : format;
 
 // Source retains explicit defaults and the author's highlight marker, independent of table labels.
@@ -32,9 +32,9 @@ export const normalizeScriptureListSource = (
 	rows: ProcessedReference[],
 	settings: ScriptureSettings,
 ): string => {
-	if (!settings.scriptureListReformatSource) return source;
+	if (!settings.listSourceFormatting) return source;
 
-	const ordered = settings.scriptureListReorderSourceByBook
+	const ordered = settings.listSourceOrder === 'book'
 		? rows.filter(isValidListReference).sort(compareReferencesByBookOrder)
 		: null;
 	const lines: string[] = [];

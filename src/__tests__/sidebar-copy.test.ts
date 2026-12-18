@@ -29,7 +29,7 @@ it.each(['Jude', 'Obadiah', '2 John', '3 John', 'Philemon', 'Song of Solomon'])(
 	'distinguishes the open chapter in %s from selecting all its verses',
 	book => {
 		const chapter = verses.map((verse, index) => ({ ...verse, book, chapter: 1, verse: index + 1 }));
-		const options = { ...settings, linkReferenceFormat: 'full-name' as const };
+		const options = { ...settings, linkTextFormat: 'full-name' as const };
 		expect(formatSidebarCopy('link', options, 'CSB', chapter, [])).toBe(`[[Bible/CSB/${book} 1|${book} 1]]`);
 		expect(formatSidebarCopy('link', options, 'CSB', chapter, chapter))
 			.toBe(`[[Bible/CSB/${book} 1#1|${book} 1:1–3]]`);
@@ -38,8 +38,20 @@ it.each(['Jude', 'Obadiah', '2 John', '3 John', 'Philemon', 'Song of Solomon'])(
 
 it('copies a plain reference, whole paragraphs and the configured callout independently of link display', () => {
 	const copy = (action: 'text' | 'reference' | 'callout') =>
-		formatSidebarCopy(action, { ...settings, linkReferenceFormat: 'chapter-verse' }, 'NET', verses, verses);
+		formatSidebarCopy(action, { ...settings, linkTextFormat: 'chapter-verse' }, 'NET', verses, verses);
 	expect(copy('reference')).toBe('John 3:16–18');
 	expect(copy('text')).toBe('Verse 16 Verse 17\n\nVerse 18');
 	expect(copy('callout')).toBe('> [!scripture] [[Bible/CSB/John 3#16|John 3:16–18, NET]]\n> Verse 16 Verse 17\n> \n> Verse 18\n');
+});
+
+it('numbers copied text and callouts by the insert verse-number setting', () => {
+	const copy = (action: 'text' | 'callout', insertVerseNumbers: 'none' | 'all' | 'all-but-first') =>
+		formatSidebarCopy(action, { ...settings, insertVerseNumbers }, 'CSB', verses, verses);
+	expect(copy('text', 'none')).not.toContain('<sup>');
+	expect(copy('text', 'all')).toBe('<sup>16</sup>Verse 16 <sup>17</sup>Verse 17\n\n<sup>18</sup>Verse 18');
+	expect(copy('text', 'all-but-first')).toBe('Verse 16 <sup>17</sup>Verse 17\n\n<sup>18</sup>Verse 18');
+	expect(copy('callout', 'all')).toContain('> <sup>16</sup>Verse 16');
+	expect(copy('callout', 'all-but-first')).not.toContain('<sup>16</sup>');
+	expect(copy('callout', 'all-but-first')).toContain('<sup>17</sup>');
+	expect(formatSidebarCopy('text', { ...settings, insertVerseNumbers: 'all' }, 'CSB', verses, [verses[0]!])).toBe('Verse 16');
 });

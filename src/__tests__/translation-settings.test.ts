@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../types';
-import { changeTranslation } from '../translation-settings';
+import { changeTranslation, validateTranslationFields } from '../translation-settings';
 
 const csb = { name: 'CSB', fullName: 'Christian Standard Bible', filePath: 'csb.json' };
 const net = { name: 'NET', fullName: 'New English Translation', filePath: 'net.json' };
@@ -31,4 +31,24 @@ it('prevents new ambiguous translation names without blocking edits to existing 
 	expect(() => changeTranslation(settings, null, { ...net, name: 'csb' })).toThrow(/already/i);
 	expect(() => changeTranslation(settings, net, { ...net, name: 'CSB' })).toThrow(/already/i);
 	expect(changeTranslation(settings, csb, { ...csb, fullName: 'Updated' }).translations[0]?.fullName).toBe('Updated');
+});
+
+describe('validateTranslationFields', () => {
+	const base = { filePath: 'Data/x.json', name: 'XYZ', fullName: 'Example', availableAsNotes: false, notesDirectory: '' };
+	const settings = { ...DEFAULT_SETTINGS, translations: [{ name: 'ESV', fullName: 'English', filePath: 'Data/esv.json' }] };
+
+	it('accepts a complete form', () => {
+		expect(validateTranslationFields(base, settings, null)).toEqual({});
+	});
+
+	it('flags missing fields and a required notes folder', () => {
+		const errors = validateTranslationFields({ ...base, filePath: '', name: ' ', fullName: '', availableAsNotes: true }, settings, null);
+		expect(Object.keys(errors).sort()).toEqual(['filePath', 'fullName', 'name', 'notesDirectory']);
+	});
+
+	it('flags duplicate abbreviations and files except for the translation being edited', () => {
+		expect(validateTranslationFields({ ...base, name: 'esv' }, settings, null).name).toContain('already configured');
+		expect(validateTranslationFields({ ...base, filePath: 'Data/esv.json' }, settings, null).filePath).toContain('already uses');
+		expect(validateTranslationFields({ ...base, name: 'esv', filePath: 'Data/esv.json' }, settings, settings.translations[0]!)).toEqual({});
+	});
 });

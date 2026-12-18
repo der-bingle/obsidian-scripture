@@ -34,29 +34,40 @@ describe('callout formatting', () => {
 				notesDirectory: 'Bible/CSB',
 			}],
 		});
-		const output = formatter.formatCallout('John 3:16-17', verses, 'CSB', true);
+		const output = formatter.formatCallout('John 3:16-17', verses, 'CSB', 'all');
 
 		expect(output).toContain('> [!scripture] [[Bible/CSB/John 3#16|John 3:16–17]]');
 		expect(output).toContain('> <sup>16</sup>For God loved the world.');
 		expect(output).toContain('<sup>17</sup>He did not send his Son');
 	});
 
-	it('defers to the verseNumbers setting when includeVerseNumbers is omitted', () => {
-		const exclude = new CalloutFormatter({ ...DEFAULT_SETTINGS, verseNumbers: 'exclude' });
-		expect(exclude.formatCallout('John 3:16-17', verses, 'CSB')).not.toContain('<sup>');
+	it('defers to the insertVerseNumbers setting when no override is passed', () => {
+		const none = new CalloutFormatter({ ...DEFAULT_SETTINGS, insertVerseNumbers: 'none' });
+		expect(none.formatCallout('John 3:16-17', verses, 'CSB')).not.toContain('<sup>');
 
-		const include = new CalloutFormatter({ ...DEFAULT_SETTINGS, verseNumbers: 'include' });
-		expect(include.formatCallout('John 3:16-17', verses, 'CSB')).toContain('<sup>16</sup>');
+		const all = new CalloutFormatter({ ...DEFAULT_SETTINGS, insertVerseNumbers: 'all' });
+		const allOutput = all.formatCallout('John 3:16-17', verses, 'CSB');
+		expect(allOutput).toContain('<sup>16</sup>');
+		expect(allOutput).toContain('<sup>17</sup>');
 
-		const excludeFirst = new CalloutFormatter({ ...DEFAULT_SETTINGS, verseNumbers: 'exclude-first' });
-		const output = excludeFirst.formatCallout('John 3:16-17', verses, 'CSB');
+		const allButFirst = new CalloutFormatter({ ...DEFAULT_SETTINGS, insertVerseNumbers: 'all-but-first' });
+		const output = allButFirst.formatCallout('John 3:16-17', verses, 'CSB');
 		expect(output).not.toContain('<sup>16</sup>');
 		expect(output).toContain('<sup>17</sup>');
+		expect(allButFirst.formatPlainText(verses)).toBe(output.split('\n').slice(1).map(l => l.replace(/^> ?/, '')).filter(Boolean).join('\n'));
 	});
 
-	it('honours an explicit includeVerseNumbers over the setting', () => {
-		const formatter = new CalloutFormatter({ ...DEFAULT_SETTINGS, verseNumbers: 'include' });
-		expect(formatter.formatCallout('John 3:16-17', verses, 'CSB', false)).not.toContain('<sup>');
+	it('honours an explicit mode over the setting', () => {
+		const formatter = new CalloutFormatter({ ...DEFAULT_SETTINGS, insertVerseNumbers: 'all' });
+		expect(formatter.formatCallout('John 3:16-17', verses, 'CSB', 'none')).not.toContain('<sup>');
+		const firstSkipped = formatter.formatCallout('John 3:16-17', verses, 'CSB', 'all-but-first');
+		expect(firstSkipped).not.toContain('<sup>16</sup>');
+		expect(firstSkipped).toContain('<sup>17</sup>');
+	});
+
+	it('never numbers a single-verse passage', () => {
+		const formatter = new CalloutFormatter({ ...DEFAULT_SETTINGS, insertVerseNumbers: 'all' });
+		expect(formatter.formatCallout('John 3:16', [verses[0]!], 'CSB')).not.toContain('<sup>');
 	});
 
 	it('applies the folding indicator from settings', () => {
@@ -67,7 +78,7 @@ describe('callout formatting', () => {
 	it('keeps imported text literal in generated markdown', () => {
 		const formatter = new CalloutFormatter(DEFAULT_SETTINGS);
 		const unsafeVerse = [{ ...verses[0]!, content: ['<img src=x onerror=alert(1)>'] }];
-		expect(formatter.formatCallout('John 3:16', unsafeVerse, 'CSB', false))
+		expect(formatter.formatCallout('John 3:16', unsafeVerse, 'CSB', 'none'))
 			.toContain('<img src=x onerror=alert(1)>');
 	});
 });

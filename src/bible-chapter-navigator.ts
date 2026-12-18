@@ -88,7 +88,7 @@ export class BibleChapterNavigator {
 		const currentId: unknown = cache?.frontmatter?.id;
 
 		if (typeof currentId !== 'string' || !currentId) {
-			new Notice('Current file has no id in frontmatter');
+			new Notice('Current file has no ID in frontmatter');
 			return;
 		}
 

@@ -26,6 +26,7 @@ interface ScriptureSidebarCallbacks {
 	onStateChange: (state: ScriptureSidebarState) => void;
 	onUsed: (leaf: WorkspaceLeaf) => void;
 	onOpenFromClipboard: () => Promise<void>;
+	onOpenSettings: () => void;
 }
 
 export class ScriptureSidebarView extends ItemView {
@@ -101,6 +102,7 @@ export class ScriptureSidebarView extends ItemView {
 			copy: action => void this.copy(action),
 			clear: () => this.contentEl.ownerDocument.getSelection()?.removeAllRanges(),
 			openFromClipboard: this.callbacks.onOpenFromClipboard,
+			openSettings: this.callbacks.onOpenSettings,
 		});
 		this.refreshAdd = registerSidebarAdd(this, this.app, this.actions.add, () => {
 			if (!this.chapter?.verses.length) return null;
@@ -176,7 +178,7 @@ export class ScriptureSidebarView extends ItemView {
 	updateVerseDisplay(): void {
 		if (!this.readingEl) return;
 		this.captureScrollAnchor();
-		this.preferences.sync(this.state);
+		this.preferences.sync(this.state, this.callbacks.getSettings().readingVerseNumbers);
 		this.readingEl.style.setProperty('--scripture-sidebar-scale', String(this.state.textScale / 100));
 		this.readingEl.removeClass('bible-numbers-none', 'bible-numbers-first', 'bible-numbers-all');
 		this.readingEl.addClass(this.getVerseNumberDisplayClass());
@@ -317,8 +319,7 @@ export class ScriptureSidebarView extends ItemView {
 
 	private getVerseNumberDisplayClass(): string {
 		const settings = this.callbacks.getSettings();
-		const global = settings.verseNumbersVisible ? settings.verseNumberDisplayMode : 'none';
-		return `bible-numbers-${this.state.verseNumbers ?? global}`;
+		return `bible-numbers-${this.state.verseNumbers ?? settings.readingVerseNumbers}`;
 	}
 
 	private updateSelection(): void {
@@ -436,7 +437,7 @@ export class ScriptureSidebarView extends ItemView {
 	}
 
 	private disposeTranslationMenu(): void {
-		this.translationMenu?.close();
+		this.translationMenu?.hide();
 		this.translationMenu = null;
 	}
 

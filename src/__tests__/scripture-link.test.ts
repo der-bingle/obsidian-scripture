@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveExistingScriptureTarget, resolveScriptureLink } from '../scripture-link';
+import { getEffectiveLinkTargetTranslation, resolveExistingScriptureTarget, resolveScriptureLink } from '../scripture-link';
 import { DEFAULT_SETTINGS } from '../types';
 import type { ScriptureSettings } from '../types';
 
@@ -33,10 +33,18 @@ describe('Scripture link resolution', () => {
 	});
 
 	it('falls back when the verse translation has no notes', () => {
-		const result = resolveScriptureLink({ ...settings, linkingStrategy: 'verse-translation' }, 'NLT', 'Psalms', 23, 1);
+		const result = resolveScriptureLink({ ...settings, linkTargetTranslation: 'passage' }, 'NLT', 'Psalms', 23, 1);
 		expect(result.target).toBe('Bible/Psalm 23#1');
 		expect(result.didFallback).toBe(true);
 		expect(result.warning).toContain('NLT has no Scripture notes');
+	});
+
+	it('keeps the stored choice while one note translation makes the effective value default', () => {
+		const stored = { ...settings, linkTargetTranslation: 'passage' as const };
+		expect(getEffectiveLinkTargetTranslation(stored)).toBe('default');
+		expect(stored.linkTargetTranslation).toBe('passage');
+		const twoNotes = { ...stored, translations: stored.translations.map(t => ({ ...t, availableAsNotes: true, notesDirectory: 'Bible' })) };
+		expect(getEffectiveLinkTargetTranslation(twoNotes)).toBe('passage');
 	});
 
 	it('opens a consolidated-notes target only after resolving its existing file', () => {

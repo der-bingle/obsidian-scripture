@@ -67,7 +67,7 @@ function formatScriptureReferenceLink(match: PassageMatch, settings: ScriptureSe
 	);
 	if (!resolution.target) return match.text;
 
-	const displayText = formatPassageReferenceDisplay(ref, settings.linkReferenceFormat);
+	const displayText = formatPassageReferenceDisplay(ref, settings.linkTextFormat);
 	return `[[${resolution.target}|${displayText}]]`;
 }
 

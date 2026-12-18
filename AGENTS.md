@@ -6,7 +6,7 @@ Instructions for agents working on the Scripture Obsidian plugin.
 
 - TypeScript Obsidian community plugin targeting desktop and mobile.
 - Source entrypoint: `src/main.ts`; esbuild writes the ignored root `main.js` bundle.
-- Target Obsidian 1.12 on desktop and mobile. Verify against the current app. Older versions do not need separate compatibility work or testing.
+- Minimum Obsidian 1.15.1 (the latest public release) on desktop and mobile. Verify against the current public app. Older versions do not need compatibility work or testing. Raise the minimum when a newer public release is needed; 1.16 is early access only as of December 2026.
 - Package manager: npm.
 - Upstream sample-plugin changes are references to port selectively, not a branch to merge wholesale.
 
@@ -31,7 +31,7 @@ Run `npm run check` after code changes. Do not commit, stage, push, tag, or rele
 - The `scripture-list-*` modules separate parsing, lookup, normalization and source edit planning from editor transactions, clipboard I/O and table rendering. The renderer owns fold state. Rendered Edit and Add can switch to source with `leaf.setViewState`.
 - `src/scripture-sidebar-view.ts` owns a pane. The `sidebar-*` modules handle history, selection, preferences, controls, copying, scroll spacing and Add. Only sidebar Add requires an already editable, indexed note. It rechecks the document, target and selection before writing.
 - `src/bible-note-utils.ts` identifies chapter notes. Obsidian owns tab titles. The verse display manager restores its classes on view changes and unload. The chapter navigator matches frontmatter IDs across translations.
-- `src/settings.ts` coordinates settings controls. `src/translation-modal.ts` owns the form and `src/translation-settings.ts` applies translation changes and preserves defaults. Shared contracts and migrations live in `src/types.ts` and `src/settings-migrations.ts`.
+- `src/settings-definitions.ts` builds the declarative settings definitions (pure). `src/settings.ts` is the tab (`getSettingDefinitions`/`setControlValue`, session-only translation problems). `src/translation-modal.ts` and `src/confirm-modal.ts` own the translation dialog and its confirmation. `src/translation-settings.ts` applies translation changes and preserves defaults. `src/settings-migrations.ts` holds the v2 whitelist migration. Shared contracts live in `src/types.ts`.
 
 ## Architecture and refactoring workflow
 
@@ -47,7 +47,7 @@ For architecture reviews and refactors, start with steps 1 and 2. Continue throu
 ## Compatibility contracts
 
 - Never rename released command IDs.
-- Preserve settings keys and provide migrations for schema changes.
+- Settings follow schema v2 (`settingsVersion`). Change keys only with a migration in `src/settings-migrations.ts`. `defaultTranslation`, `linkPathFormat` and translation `name`/`notesDirectory`/`availableAsNotes` are read by other tools and should keep their names. Other tools should use API contract version 2 instead of `data.json`.
 - Preserve callout Markdown, `scriptureList` syntax, URI parameters, and `ScriptureAPI` methods unless the user approves a breaking change.
 - Expose the API only through `app.plugins.plugins['obsidian-scripture'].api`. Keep the existing Scripture URI handlers independent of the registry key.
 - Translation data and note directories are vault-relative paths; normalize them before access.

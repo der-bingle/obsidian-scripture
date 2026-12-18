@@ -5,13 +5,13 @@ id: scripture-plugin
 settings:
     -
         id: bible-display-heading
-        title: Bible Text Display
+        title: Chapter notes
         type: heading
         level: 2
     -
         id: bible-gutter-width
-        title: Verse Number Margin Width
-        description: Width of the left margin for verse numbers
+        title: Verse number margin width
+        description: Width of the verse number margin in chapter notes
         type: variable-number-slider
         default: 1.75
         min: 1
@@ -20,7 +20,7 @@ settings:
         format: em
     -
         id: bible-verse-font-size
-        title: Verse Number Size
+        title: Verse number size
         description: Size of verse numbers relative to text
         type: variable-number-slider
         default: 0.5
@@ -30,7 +30,7 @@ settings:
         format: em
     -
         id: bible-verse-color
-        title: Verse Number Color
+        title: Verse number color
         description: Theme color for verse numbers
         type: variable-select
         default: var(--color-red)
@@ -61,7 +61,7 @@ settings:
                 value: var(--color-pink)
     -
         id: bible-verse-top-offset
-        title: Verse Number Vertical Position
+        title: Verse number vertical position
         description: Fine-tune the vertical position of verse numbers
         type: variable-number-slider
         default: 0.15
@@ -71,7 +71,7 @@ settings:
         format: em
     -
         id: bible-heading-indent
-        title: Heading Left Alignment
+        title: Heading left alignment
         description: Left padding for headings to align with text
         type: variable-number-slider
         default: 0.875
@@ -81,20 +81,20 @@ settings:
         format: em
     -
         id: typography-heading
-        title: Typography
+        title: Chapter note typography
         type: heading
         level: 3
     -
         id: bible-chapter-heading-font
-        title: Chapter Heading Font Family
-        description: Font family for introductory chapter notes (mainly Psalms)
+        title: Chapter heading font family
+        description: Font family for introductory chapter notes, mainly Psalms
         type: variable-text
         default: "Equity Caps A"
         quotes: true
     -
         id: bible-chapter-heading-size
-        title: Chapter Heading Size
-        description: Font size for chapter headings
+        title: Chapter heading size
+        description: Font size for chapter headings in chapter notes
         type: variable-number-slider
         default: 0.75
         min: 0.5
@@ -103,8 +103,8 @@ settings:
         format: em
     -
         id: bible-text-justify
-        title: Justify Text
-        description: Whether to justify Bible text
+        title: Justify text
+        description: Justify Bible text in chapter notes (the sidebar has its own alignment setting)
         type: class-toggle
         default: true
     -
@@ -208,19 +208,19 @@ settings:
         format: em
     -
         id: scripture-list-heading
-        title: Scripture List
+        title: Scripture lists
         type: heading
         level: 2
     -
         id: scripture-list-reference-font
-        title: Reference Column Font Family
-        description: Font family for scripture reference column
+        title: Reference column font family
+        description: Font family for Scripture reference column
         type: variable-text
         default: inherit
     -
         id: scripture-list-reference-size
-        title: Reference Column Font Size
-        description: Font size for scripture reference column
+        title: Reference column font size
+        description: Font size for Scripture reference column
         type: variable-number-slider
         default: 1
         min: 0.75
@@ -229,14 +229,14 @@ settings:
         format: em
     -
         id: scripture-list-text-font
-        title: Text Column Font Family
-        description: Font family for scripture text column
+        title: Text column font family
+        description: Font family for Scripture text column
         type: variable-text
         default: inherit
     -
         id: scripture-list-text-size
-        title: Text Column Font Size
-        description: Font size for scripture text column
+        title: Text column font size
+        description: Font size for Scripture text column
         type: variable-number-slider
         default: 1
         min: 0.75
@@ -245,14 +245,14 @@ settings:
         format: em
     -
         id: scripture-list-reference-uppercase
-        title: Uppercase References
-        description: Display scripture references in all caps
+        title: Uppercase references
+        description: Display Scripture references in all caps
         type: class-toggle
         default: false
     -
         id: scripture-list-highlight-background-color
-        title: Highlighted Row Background Color
-        description: Theme color used behind highlighted scriptureList rows
+        title: Highlighted row background color
+        description: Theme color used behind highlighted Scripture list rows
         type: variable-select
         default: var(--color-red)
         options:
@@ -282,8 +282,8 @@ settings:
                 value: var(--color-pink)
     -
         id: scripture-list-highlight-outline-color
-        title: Highlighted Row Outline Color
-        description: Theme color used for the highlighted scriptureList row accent bar
+        title: Highlighted row outline color
+        description: Theme color used for the highlighted Scripture list row accent bar
         type: variable-select
         default: var(--color-red)
         options:
@@ -805,10 +805,6 @@ body:not(.bible-text-justify) .bible .cm-line {
 	display: none;
 }
 
-.scripture-link-warning {
-	color: var(--text-warning);
-}
-
 .is-mobile .scripture-sidebar-toolbar button,
 .is-mobile .scripture-sidebar-toolbar select,
 .is-mobile .scripture-sidebar-reference-suggestion {
@@ -982,7 +978,6 @@ body:not(.bible-text-justify) .bible .cm-line {
     margin-top: 20px;
 }
 
-.scripture-setting-hidden,
 .scripture-list-collapsed {
     display: none;
 }
@@ -1127,4 +1122,50 @@ body:not(.bible-text-justify) .bible .cm-line {
 .scripture-hover-passage .scripture-sidebar-paragraph {
 	text-align: left;
 	text-justify: auto;
+}
+
+/* The popover has no gutter, so numbers stay inline instead of using the sidebar's absolute gutter position */
+.hover-popover.scripture-hover .scripture-hover-content .scripture-hover-passage.scripture-sidebar-reading .scripture-sidebar-verse sup,
+.hover-popover.scripture-hover .scripture-hover-content .scripture-hover-passage.scripture-sidebar-reading .scripture-sidebar-poetry-line sup {
+	position: static;
+	width: auto;
+	padding-right: 0.2em;
+	text-align: start;
+}
+
+/* Settings tab and translation dialog */
+.scripture-translation-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+	margin-top: var(--size-2-2);
+}
+
+.scripture-translation-chip {
+	padding: 0 var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.scripture-translation-chip.is-default {
+	color: var(--text-accent);
+}
+
+.scripture-translation-chip.is-problem {
+	color: var(--text-error);
+}
+
+.scripture-field-error {
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+}
+
+.scripture-field-error:empty {
+	display: none;
+}
+
+.scripture-modal-button-start {
+	margin-right: auto;
 }

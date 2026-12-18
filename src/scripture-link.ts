@@ -27,7 +27,7 @@ const getRequestedNoteTranslation = (
 	verseTranslation: string,
 	noteTranslations: BibleTranslation[],
 ): BibleTranslation | null => {
-	if (settings.linkingStrategy !== 'verse-translation') {
+	if (settings.linkTargetTranslation !== 'passage') {
 		return getDefaultNoteTranslation(settings, noteTranslations);
 	}
 
@@ -50,7 +50,7 @@ export const resolveScriptureLink = (
 	const requested = getRequestedNoteTranslation(settings, verseTranslation, noteTranslations);
 	const fallback = getDefaultNoteTranslation(settings, noteTranslations);
 	const translation = requested || fallback;
-	const didFallback = settings.linkingStrategy === 'verse-translation' && !requested;
+	const didFallback = settings.linkTargetTranslation === 'passage' && !requested;
 
 	if (!translation?.notesDirectory) {
 		return {
@@ -77,8 +77,8 @@ export const resolveScriptureLink = (
 	};
 };
 
-export const getEffectiveLinkingStrategy = (settings: ScriptureSettings): ScriptureSettings['linkingStrategy'] =>
-	getNoteTranslations(settings).length < 2 ? 'default-translation' : settings.linkingStrategy;
+export const getEffectiveLinkTargetTranslation = (settings: ScriptureSettings): ScriptureSettings['linkTargetTranslation'] =>
+	getNoteTranslations(settings).length < 2 ? 'default' : settings.linkTargetTranslation;
 
 export const resolveExistingScriptureTarget = (
 	target: string,

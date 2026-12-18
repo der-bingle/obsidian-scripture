@@ -18,7 +18,12 @@ abstract class VaultPathSuggest<T extends { path: string }> extends AbstractInpu
 }
 
 export class FileSuggest extends VaultPathSuggest<TFile> {
-	constructor(app: App, inputEl: HTMLInputElement, private readonly extension?: string) {
+	constructor(
+		app: App,
+		inputEl: HTMLInputElement,
+		private readonly extension?: string,
+		private readonly isExcluded: (file: TFile) => boolean = () => false,
+	) {
 		super(app, inputEl);
 	}
 
@@ -26,6 +31,7 @@ export class FileSuggest extends VaultPathSuggest<TFile> {
 		const lowerQuery = query.toLowerCase();
 		return this.app.vault.getFiles()
 			.filter(file => !this.extension || file.extension === this.extension)
+			.filter(file => !this.isExcluded(file))
 			.filter(file => file.path.toLowerCase().includes(lowerQuery))
 			.slice(0, 100);
 	}

@@ -23,6 +23,8 @@ export const registerScriptureHover = (
 
 	const registerDocument = (document: Document): void => {
 		plugin.registerDomEvent(document, 'mouseover', event => {
+			// Off: leave the event alone so Obsidian's own Page preview runs
+			if (!getSettings().hoverPreviews) return;
 			const element = event.target;
 			if (!(element instanceof document.defaultView!.HTMLElement)) return;
 			const target = element.closest<HTMLElement>('a.internal-link, .cm-hmd-internal-link');
@@ -59,7 +61,7 @@ export const registerScriptureHover = (
 					return;
 				}
 				const settings = getSettings();
-				const numbers = settings.verseNumbersVisible ? 'scripture-hover-numbers-visible' : 'bible-numbers-none';
+				const numbers = `bible-numbers-${settings.readingVerseNumbers}`;
 				const passage = content.createDiv({ cls: ['scripture-hover-passage', 'scripture-sidebar-reading', numbers] });
 				renderScripturePassage(passage, verses);
 			}).catch(error => {

@@ -8,6 +8,8 @@ export class BibleVerseDisplayManager {
 	private readonly applied = new WeakMap<HTMLElement, string>();
 	private app: App;
 	private settings: ScriptureSettings;
+	// Last non-hidden mode, so Toggle verse numbers can restore it. Session only.
+	private lastShownMode: 'first' | 'all' = 'first';
 
 	constructor(app: App, settings: ScriptureSettings) {
 		this.app = app;
@@ -72,34 +74,32 @@ export class BibleVerseDisplayManager {
 
 	// Get the current CSS class based on settings
 	private getCurrentDisplayClass(): string {
-		if (!this.settings.verseNumbersVisible) {
-			return 'bible-numbers-none';
-		}
-		
-		return this.settings.verseNumberDisplayMode === 'first' 
-			? 'bible-numbers-first' 
-			: 'bible-numbers-all';
+		return `bible-numbers-${this.settings.readingVerseNumbers}`;
 	}
 
-	// Toggle verse number visibility
+	// Toggle verse numbers between hidden and the last shown mode
 	toggleVerseNumbers(): string {
-		this.settings.verseNumbersVisible = !this.settings.verseNumbersVisible;
+		const current = this.settings.readingVerseNumbers;
+		if (current === 'none') {
+			this.settings.readingVerseNumbers = this.lastShownMode;
+		} else {
+			this.lastShownMode = current;
+			this.settings.readingVerseNumbers = 'none';
+		}
 		this.applyVerseDisplayToOpenFiles();
-		return this.settings.verseNumbersVisible ? 'Visible' : 'Hidden';
+		return this.settings.readingVerseNumbers === 'none' ? 'Hidden' : 'Visible';
 	}
 
-	// Set display mode to 'first' and make visible
+	// Set display mode to 'first'
 	showFirstVerseOnly(): string {
-		this.settings.verseNumbersVisible = true;
-		this.settings.verseNumberDisplayMode = 'first';
+		this.settings.readingVerseNumbers = 'first';
 		this.applyVerseDisplayToOpenFiles();
 		return 'First verse only';
 	}
 
-	// Set display mode to 'all' and make visible
+	// Set display mode to 'all'
 	showAllVerseNumbers(): string {
-		this.settings.verseNumbersVisible = true;
-		this.settings.verseNumberDisplayMode = 'all';
+		this.settings.readingVerseNumbers = 'all';
 		this.applyVerseDisplayToOpenFiles();
 		return 'All verses';
 	}

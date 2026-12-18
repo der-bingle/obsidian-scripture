@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createReadingPreferences } from '../sidebar-preferences';
 
 it('moves keyboard focus from Aa to the slider and back on Escape', () => {
@@ -17,4 +17,43 @@ it('moves keyboard focus from Aa to the slider and back on Escape', () => {
 	panel.dispatchEvent(escape);
 	expect(escape.defaultPrevented).toBe(true);
 	expect(toggle.focus).toHaveBeenCalledOnce();
+});
+
+describe('default verse-number label', () => {
+	const setup = () => {
+		const control = () => Object.assign(new EventTarget(), {
+			focus: vi.fn(), setAttribute: vi.fn(), value: '', valueAsNumber: 0, text: '',
+			setText(text: string) { this.text = text; },
+		});
+		const options: Array<ReturnType<typeof control>> = [];
+		const select = Object.assign(control(), {
+			createEl: () => { const option = control(); options.push(option); return option; },
+		});
+		const row = { createEl: () => select };
+		const size = { createEl: () => control() };
+		const panel = Object.assign(control(), {
+			createDiv: () => size,
+			createEl: () => row,
+		});
+		const parent = { createDiv: () => panel, insertBefore: vi.fn() };
+		const preferences = createReadingPreferences(
+			parent as unknown as HTMLElement, control() as unknown as HTMLButtonElement, vi.fn(),
+		);
+		return { preferences, options };
+	};
+
+	it.each([['none', 'Default (None)'], ['first', 'Default (First)'], ['all', 'Default (All)']] as const)(
+		'shows %s as the resolved default', (mode, label) => {
+			const { preferences, options } = setup();
+			preferences.sync({ textScale: 100 }, mode);
+			expect(options[0]?.text).toBe(label);
+		},
+	);
+
+	it('updates when the global setting changes', () => {
+		const { preferences, options } = setup();
+		preferences.sync({ textScale: 100 }, 'none');
+		preferences.sync({ textScale: 100 }, 'all');
+		expect(options[0]?.text).toBe('Default (All)');
+	});
 });

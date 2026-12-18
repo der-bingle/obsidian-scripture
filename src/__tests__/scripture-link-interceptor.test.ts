@@ -36,7 +36,7 @@ const setup = (surface = 'editor') => {
 	let editorHandlers: Handlers = {};
 	const captureHandlers: Handlers = {};
 	let renderHandlers: Handlers = {};
-	const settings = { openScriptureLinksInSidebar: true } as ScriptureSettings;
+	const settings = { linkDestination: 'sidebar' } as ScriptureSettings;
 	const isEditingCell = surface === 'active table cell';
 	const isRendered = surface === 'rendered widget' || surface === 'Reading view';
 	const getAttribute = () => 'Romans 8#12';
@@ -152,7 +152,7 @@ describe.each(['editor', 'rendered widget', 'active table cell', 'Properties'])(
 
 	it('respects the setting for touch taps', () => {
 		const { send, settings, openSidebar } = setup(surface);
-		settings.openScriptureLinksInSidebar = false;
+		settings.linkDestination = 'note';
 		send('touchstart');
 		expect(send('touchend').preventDefault).not.toHaveBeenCalled();
 		expect(openSidebar).not.toHaveBeenCalled();

@@ -76,7 +76,6 @@ export const copyListCallout = async (formatter: CalloutFormatter, button: HTMLB
 			ref.parsedReference,
 			ref.verses,
 			ref.translation,
-			ref.verses.length > 1
 		);
 		await navigator.clipboard.writeText(callout);
 		new Notice('Scripture callout copied to clipboard');

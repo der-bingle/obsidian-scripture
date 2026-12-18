@@ -75,8 +75,8 @@ describe('general and list lookup', () => {
 			{ bookId: 'GEN', testament: 'OLD', bookNumber: 1 },
 		]);
 		expect(normalizeScriptureListSource(source, rows, {
-			...DEFAULT_SETTINGS, scriptureListReformatSource: true, scriptureListReorderSourceByBook: true,
-			scriptureListSourceReferenceFormat: 'full-name',
+			...DEFAULT_SETTINGS, listSourceFormatting: true, listSourceOrder: 'book',
+			listSourceReferenceFormat: 'full-name',
 		})).toBe('Genesis 14:4\n\nLuke 14:2');
 	});
 

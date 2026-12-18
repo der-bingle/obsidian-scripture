@@ -22,7 +22,7 @@ Intentionally not copied:
 ## Architecture and compatibility
 
 - The public API, note resolution, migrations and list editing now have separate modules. Keep command registration and lifecycle together. Consider isolating sidebar leaf selection and persistence if a future navigation change needs independent testing.
-- The translation form and rules are separate. Settings definitions still live with their controls. Revisit declarative settings during the planned settings redesign and preserve existing saved keys.
+- The settings tab is declarative (`src/settings-definitions.ts`). Settings use schema v2 with a whitelist migration, and the sidebar seed state is device-local.
 
 ## Editor and device checks
 

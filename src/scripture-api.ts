@@ -1,8 +1,8 @@
 import type { App } from 'obsidian';
 import type { BibleDataLoader } from './bible-data-loader';
 import type { CalloutFormatter } from './callout-formatter';
-import type { ScriptureAPI, ScriptureCalloutOptions, ScriptureCalloutResult, ScriptureSettings } from './types';
-import { resolveScriptureLink } from './scripture-link';
+import type { ScriptureAPI, ScriptureCalloutOptions, ScriptureCalloutResult, ScriptureLinkOptions, ScriptureLinkResult, ScripturePreferences, ScriptureSettings } from './types';
+import { getEffectiveLinkTargetTranslation, resolveScriptureLink } from './scripture-link';
 import { createScriptureNotes } from './scripture-notes';
 import { orderTranslations } from './translation-order';
 import { parseAndLookupReference } from './verse-lookup';
@@ -18,7 +18,7 @@ export const createScriptureAPI = (
 	const getTranslationSettings: ScriptureAPI['getTranslationSettings'] = id => {
 		if (!id) return null;
 		const found = getSettings()?.translations?.find(t => t.name === id);
-		return found ? { ...found } : null;
+		return found ? Object.freeze({ ...found }) : null;
 	};
 
 	const getPrimaryTranslation = () => getTranslationSettings(getSettings()?.defaultTranslation);
@@ -53,13 +53,13 @@ export const createScriptureAPI = (
 				return { reference, callout: null, error: `No verses found for: ${parsedReference}` };
 			}
 
-			// includeVerseNumbers is passed through as-is: when undefined the
-			// formatter falls back to the global `verseNumbers` setting.
+			// The boolean override maps onto the shared modes; undefined follows `insertVerseNumbers`.
+			const verseNumbers = options?.includeVerseNumbers === undefined ? undefined : options.includeVerseNumbers ? 'all' : 'none';
 			const callout = calloutFormatter.formatCallout(
 				parsedReference,
 				verses,
 				translation.name,
-				options?.includeVerseNumbers,
+				verseNumbers,
 				options?.referenceFormat
 			);
 
@@ -70,11 +70,84 @@ export const createScriptureAPI = (
 		}
 	};
 
+	// Takes a reference, returns its wikilink or an error; never throws
+	const buildScriptureLink = async (reference: string, options?: ScriptureLinkOptions): Promise<ScriptureLinkResult> => {
+		try {
+			const { reference: parsedReference, translation: detectedTranslation } = parseScriptureReference(reference);
+			if (!parsedReference) {
+				return { reference, link: null, error: 'No scripture reference detected' };
+			}
+
+			const translationName = options?.translation || detectedTranslation || getSettings().defaultTranslation;
+			const translation = getTranslationSettings(translationName);
+			if (!translation) {
+				return { reference, link: null, error: `Translation not configured: ${translationName}` };
+			}
+
+			const verses = await parseAndLookupReference(dataLoader, translation, parsedReference);
+			const first = verses[0];
+			if (!first) {
+				return { reference, link: null, error: `No verses found for: ${parsedReference}` };
+			}
+
+			const link = calloutFormatter.formatScriptureLink(parsedReference, verses, translation.name);
+			// Without a target the formatter returns bare text, so it is not a link.
+			const wikilink = /^\[\[([^|\]]*)\|/.exec(link);
+			if (!wikilink) {
+				const { warning } = resolveScriptureLink(getSettings(), translation.name, first.book, first.chapter);
+				return { reference, link: null, error: warning ?? 'No link target could be resolved' };
+			}
+			const text = options?.displayText;
+			return { reference, link: text === undefined ? link : `[[${wikilink[1]}|${text}]]` };
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			return { reference, link: null, error: message };
+		}
+	};
+
+	// Returns a fresh deep-frozen copy; public names are mapped by hand, never spread from settings
+	const getPreferences = (): ScripturePreferences => {
+		const s = getSettings();
+		return Object.freeze({
+			defaultTranslation: s.defaultTranslation,
+			translationDisplay: s.translationDisplay,
+			readingVerseNumbers: s.readingVerseNumbers,
+			links: Object.freeze({
+				textFormat: s.linkTextFormat,
+				pathFormat: s.linkPathFormat,
+				targetTranslation: getEffectiveLinkTargetTranslation(s),
+				destination: s.linkDestination,
+			}),
+			inserts: Object.freeze({
+				format: s.insertFormat,
+				calloutTitleFormat: s.calloutTitleFormat,
+				verseNumbers: s.insertVerseNumbers,
+				calloutFolding: s.calloutFolding,
+				calloutVerseLinks: s.calloutVerseLinks,
+			}),
+			lists: Object.freeze({
+				referenceFormat: s.listReferenceFormat,
+				referenceDestination: s.listReferenceDestination,
+			}),
+		});
+	};
+
 	return {
+		version: 2,
+		getPreferences,
+		formatLinks: async (references, options) => {
+			const results: ScriptureLinkResult[] = [];
+			for (const reference of references) {
+				results.push(await buildScriptureLink(reference, options));
+			}
+			return results;
+		},
 		getPrimaryTranslation,
 		getAvailableTranslations: () => {
 			const settings = getSettings();
-			return settings?.translations ? orderTranslations(settings.translations, settings.defaultTranslation) : [];
+			return settings?.translations
+				? orderTranslations(settings.translations, settings.defaultTranslation).map(t => Object.freeze({ ...t }))
+				: [];
 		},
 		getTranslationSettings,
 		formatVerseReference: (book, chapter, verse, translation) => {

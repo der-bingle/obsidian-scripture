@@ -27,7 +27,6 @@ export const formatSidebarCopy = (
 	if (action === 'reference') return plainReference(verses, !selection.length);
 	const formatter = new CalloutFormatter(settings);
 	if (action === 'link') return formatter.formatScriptureLink({ isChapterReference: !selection.length }, verses, translation);
-	const includeNumbers = verses.length > 1 && settings.includeVerseNumbersOnInsert;
-	if (action === 'text') return formatter.formatPlainText(verses, includeNumbers);
-	return formatter.formatCallout(plainReference(verses), verses, translation, includeNumbers);
+	if (action === 'text') return formatter.formatPlainText(verses, settings.insertVerseNumbers);
+	return formatter.formatCallout(plainReference(verses), verses, translation, settings.insertVerseNumbers);
 };

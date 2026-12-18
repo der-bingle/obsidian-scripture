@@ -1,4 +1,4 @@
-import { Editor, MarkdownView, Plugin, Notice, WorkspaceLeaf, normalizePath } from 'obsidian';
+import { Editor, MarkdownView, Plugin, Notice, WorkspaceLeaf, debounce, normalizePath } from 'obsidian';
 import type { ObsidianProtocolData } from 'obsidian';
 import { detectReferences } from 'scripture-references';
 import { ScriptureModal } from './modal';
@@ -28,6 +28,13 @@ import { convertScriptureReferencesToLinks } from './scripture-reference-links';
 import { registerScriptureLinkInterceptor } from './scripture-link-interceptor';
 import { registerScriptureHover } from './scripture-hover';
 
+const SIDEBAR_SEED_KEY = 'scripture-sidebar-seed';
+
+interface SettingController {
+	open: () => void;
+	openTabById: (id: string) => void;
+}
+
 export default class Scripture extends Plugin {
 	settings!: ScriptureSettings;
 	private calloutFormatter!: CalloutFormatter;
@@ -36,6 +43,8 @@ export default class Scripture extends Plugin {
 	private chapterNavigator!: BibleChapterNavigator;
 	private lastUsedSidebarLeaf: WorkspaceLeaf | null = null;
 	private translationConfigSignature = '';
+	// Device-local seed for new sidebars; kept in app local storage, not data.json
+	private lastSidebarState: ScriptureSidebarState | null = null;
 	public api!: ScriptureAPI;
 
 	async onload() {
@@ -60,6 +69,7 @@ export default class Scripture extends Plugin {
 				onStateChange: state => this.persistSidebarState(state),
 				onUsed: usedLeaf => this.markSidebarUsed(usedLeaf),
 				onOpenFromClipboard: () => this.openScriptureSidebarFromClipboard(),
+				onOpenSettings: () => this.openPluginSettings(),
 			},
 		));
 
@@ -318,7 +328,18 @@ export default class Scripture extends Plugin {
 		);
 
 		// Add settings tab
-		this.addSettingTab(new ScriptureSettingTab(this.app, this));
+		const settingTab = new ScriptureSettingTab(this.app, this);
+		this.addSettingTab(settingTab);
+		// Obsidian 1.15 builds the tab's rows when it is registered, before the vault is indexed,
+		// and keeps them until update(). Refresh once files are known and when they change, so
+		// translation problems such as a missing file stay accurate.
+		const refreshSettingTab = debounce(() => settingTab.update(), 500, true);
+		this.app.workspace.onLayoutReady(() => {
+			settingTab.update();
+			this.registerEvent(this.app.vault.on('create', refreshSettingTab));
+			this.registerEvent(this.app.vault.on('delete', refreshSettingTab));
+			this.registerEvent(this.app.vault.on('rename', refreshSettingTab));
+		});
 		
 		// Apply verse display to any Bible notes that are already open
 		const startupTimer = window.setTimeout(() => {
@@ -338,17 +359,16 @@ export default class Scripture extends Plugin {
 	async loadSettings(): Promise<void> {
 		const migration = migrateStoredSettings(await this.loadData(), normalizePath);
 		this.settings = migration.settings;
+		const seed: unknown = this.app.loadLocalStorage(SIDEBAR_SEED_KEY) ?? migration.legacySidebarState;
+		this.lastSidebarState = seed ? parseScriptureSidebarState(seed, this.settings) : null;
 		if (migration.didMigrate) {
+			// Saving writes data.json without the old keys.
 			await this.saveSettings();
-			new Notice('Scripture settings migrated to the current format. Please verify translations in settings.');
+			new Notice('Scripture settings were updated to a new format.');
 		}
 	}
 
 	async saveSettings(): Promise<void> {
-		const noteTranslationCount = getNoteEnabledTranslations(this.settings).length;
-		if (noteTranslationCount < 2 && this.settings.linkingStrategy === 'verse-translation') {
-			this.settings.linkingStrategy = 'default-translation';
-		}
 		if (!this.settings.translations.some(translation => translation.name === this.settings.sidebarDefaultTranslation)) {
 			this.settings.sidebarDefaultTranslation = getSidebarDefaultTranslation(this.settings);
 		}
@@ -361,6 +381,17 @@ export default class Scripture extends Plugin {
 		
 		// Update components when settings change
 		this.updateComponentSettings();
+	}
+
+	// Obsidian has no public API to open a plugin's settings tab, so probe for the app's setting controller
+	private openPluginSettings(): void {
+		const { setting } = this.app as unknown as { setting?: Partial<SettingController> };
+		if (typeof setting?.open === 'function' && typeof setting.openTabById === 'function') {
+			setting.open();
+			setting.openTabById(this.manifest.id);
+			return;
+		}
+		new Notice('Open Scripture in the settings window to change these defaults.');
 	}
 
 	private updateComponentSettings(): void {
@@ -433,9 +464,9 @@ export default class Scripture extends Plugin {
 	}
 
 	private persistSidebarState(state: ScriptureSidebarState): void {
-		if (!this.settings.lastSidebarState || state.lastUsedAt >= this.settings.lastSidebarState.lastUsedAt) {
-			this.settings.lastSidebarState = { ...state };
-			void this.saveData(this.settings);
+		if (!this.lastSidebarState || state.lastUsedAt >= this.lastSidebarState.lastUsedAt) {
+			this.lastSidebarState = { ...state };
+			this.app.saveLocalStorage(SIDEBAR_SEED_KEY, this.lastSidebarState);
 		}
 		this.app.workspace.requestSaveLayout();
 	}
@@ -446,15 +477,15 @@ export default class Scripture extends Plugin {
 			existing.view.activate();
 			return;
 		}
-		const state = this.settings.lastSidebarState
-			? createScriptureSidebarState(this.settings, this.settings.lastSidebarState)
+		const state = this.lastSidebarState
+			? createScriptureSidebarState(this.settings, this.lastSidebarState)
 			: createScriptureSidebarState(this.settings);
 		await this.createSidebar(state, false);
 	}
 
 	private async openNewScriptureSidebar(): Promise<void> {
 		const existing = await this.getMostRecentSidebar();
-		const source = existing?.view.getSidebarState() || this.settings.lastSidebarState;
+		const source = existing?.view.getSidebarState() || this.lastSidebarState;
 		const state = source
 			? cloneScriptureSidebarState(this.settings, source)
 			: createScriptureSidebarState(this.settings);
@@ -479,7 +510,7 @@ export default class Scripture extends Plugin {
 			? cloneScriptureSidebarState(this.settings, existing.view.getSidebarState())
 			: createScriptureSidebarState(this.settings, {
 				translation: getSidebarDefaultTranslation(this.settings),
-				side: this.settings.lastSidebarState?.side || 'right',
+				side: this.lastSidebarState?.side || 'right',
 			});
 		state.translation = options.translation || state.translation;
 		state.bookId = target.bookId;
@@ -608,16 +639,16 @@ export default class Scripture extends Plugin {
 		const selection = this.extractReferenceFromSelection(selectedText);
 		const target = this.getInsertionTarget(editor, selectedText);
 		new ScriptureModal(this.app, this.dataLoader, this.settings, mode, selection,
-			(reference, verses, translation, includeNumbers, format, referenceFormat) => {
+			(reference, verses, translation, verseNumbers, format, referenceFormat) => {
 				if (mode === 'passage' && format === 'plain-text') {
-					this.calloutFormatter.insertPlainText(editor, verses, includeNumbers, target);
+					this.calloutFormatter.insertPlainText(editor, verses, verseNumbers, target);
 					return;
 				}
 				this.notifyLinkFallback(verses, translation);
 				if (mode === 'link') {
 					this.calloutFormatter.insertScriptureLink(editor, reference, verses, translation, referenceFormat, target);
 				} else {
-					this.calloutFormatter.insertScriptureCallout(editor, reference, verses, translation, includeNumbers, referenceFormat, target);
+					this.calloutFormatter.insertScriptureCallout(editor, reference, verses, translation, verseNumbers, referenceFormat, target);
 				}
 			},
 		).open();
