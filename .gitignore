@@ -16,7 +16,7 @@ main.js
 *.map
 
 # Graphify machine-local output
-graphify-out/cost.json
+graphify-out/**/cost.json
 graphify-out/**/manifest.json
 graphify-out/.graphify_python
 graphify-out/.graphify_root

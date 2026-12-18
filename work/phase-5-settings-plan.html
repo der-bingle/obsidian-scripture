@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripture · Phase 5 settings redesign plan</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1d1b;--mute:#5e5b55;--line:#dcd8cf;--card:#fff;--accent:#2f6f73;--warn:#9a3b1c;--ok:#2d6a3a;--prop:#5b3fa0;--fix:#9a6a00;--real:#2f6f73}
+@media (prefers-color-scheme:dark){:root{--bg:#18191b;--fg:#e9e7e2;--mute:#a9a59c;--line:#34363a;--card:#212327;--accent:#7cc2c6;--warn:#f08a68;--ok:#8bd49b;--prop:#b9a3f2;--fix:#e7c065;--real:#7cc2c6}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line);font-size:14px}
+nav.toc a{display:block;color:var(--fg);text-decoration:none;padding:3px 6px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--line)}
+nav.toc .sub{padding-left:16px;color:var(--mute)}
+main{padding:28px 40px 120px;min-width:0}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:22px;margin:48px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 8px}
+p,li{max-width:78ch}
+a{color:var(--accent)}
+code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--line);padding:1px 4px;border-radius:4px}
+.meta{color:var(--mute);font-size:14px}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid currentColor;vertical-align:middle}
+.b-real{color:var(--real)}.b-fix{color:var(--fix)}.b-prop{color:var(--prop)}.b-warn{color:var(--warn)}.b-ok{color:var(--ok)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card);padding:12px 16px;border-radius:8px;margin:14px 0}
+.callout.warn{border-left-color:var(--warn)}.callout.prop{border-left-color:var(--prop)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--line);position:sticky;top:0}
+.tablewrap{overflow-x:auto;max-width:100%}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.gallery img{width:100%;height:180px;object-fit:cover;object-position:top;display:block;border-bottom:1px solid var(--line)}
+.gallery figcaption{font-size:12.5px;padding:8px}
+.gallery figcaption a{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+ol.findings li{margin:6px 0}
+.verdict{font-weight:700}
+.keep{color:var(--ok)}.move{color:var(--accent)}.combine{color:var(--prop)}.retire{color:var(--warn)}.rename{color:var(--fix)}
+/* Proposal wireframe */
+.wf{border:2px dashed var(--prop);border-radius:12px;padding:16px;background:repeating-linear-gradient(135deg,transparent 0 14px,rgba(91,63,160,.04) 14px 28px)}
+.wf .label{color:var(--prop);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.mock{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 18px 14px;font-size:14px}
+.mock .grp{font-weight:700;margin:16px 0 4px;font-size:15px}
+.mock .row{display:flex;gap:16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}
+.mock .row:first-of-type{border-top:0}
+.mock .nm{font-weight:500}.mock .ds{color:var(--mute);font-size:12.5px}
+.mock .ctl{flex:none;border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:12.5px;white-space:nowrap}
+.mock .tog{width:34px;height:18px;border-radius:9px;background:var(--line);flex:none;position:relative}
+.mock .tog.on{background:var(--accent)}
+.mock .tog::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.mock .tog.on::after{left:18px}
+.mock .chip{font-size:11px;border-radius:999px;padding:1px 7px;border:1px solid var(--line);margin-left:6px;color:var(--mute)}
+.mock .chip.def{border-color:var(--accent);color:var(--accent)}
+.mock .chip.err{border-color:var(--warn);color:var(--warn)}
+.mock .icons{display:flex;gap:6px;color:var(--mute);font-size:13px}
+.mock .add{color:var(--accent);font-weight:600;padding:8px 0;border-top:1px solid var(--line)}
+.mock .hidden{opacity:.55;border-left:3px solid var(--prop);padding-left:8px}
+.phone{max-width:360px;border:10px solid #222;border-radius:30px;padding:10px 12px;background:var(--card);font-size:13px}
+.phone .row{flex-wrap:wrap}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.small{font-size:13px;color:var(--mute)}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+<strong>Phase 5 · Settings</strong>
+<a href="#decisions"><strong>0. Revision 2 · decisions</strong></a>
+<a href="#naming" class="sub">Section names</a>
+<a href="#schema-v2" class="sub">Schema v2</a>
+<a href="#contract" class="sub">Integration contract</a>
+<a href="#floor" class="sub">Version floor</a>
+<a href="#plan-v2" class="sub">Revised plan</a>
+<a href="#summary">1. Stakeholder summary</a>
+<a href="#method">2. Method and limitations</a>
+<a href="#gallery">3. Screenshot gallery</a>
+<a href="#gallery-desktop" class="sub">Desktop pane</a>
+<a href="#gallery-fixtures" class="sub">Conditional fixtures</a>
+<a href="#gallery-modals" class="sub">Translation modals</a>
+<a href="#gallery-search" class="sub">Settings search</a>
+<a href="#gallery-narrow" class="sub">Narrow and phone</a>
+<a href="#gallery-style" class="sub">Style Settings</a>
+<a href="#gallery-sidebar" class="sub">Sidebar local controls</a>
+<a href="#findings">4. Findings</a>
+<a href="#inventory">5. Full inventory and mapping</a>
+<a href="#state">6. Settings vs internal state</a>
+<a href="#design">7. Recommended design</a>
+<a href="#wireframe" class="sub">Wireframe (proposal)</a>
+<a href="#copy" class="sub">Copy deck</a>
+<a href="#controls" class="sub">Controls and interactions</a>
+<a href="#a11y" class="sub">Accessibility and mobile</a>
+<a href="#local" class="sub">Local overrides vs defaults</a>
+<a href="#onboarding" class="sub">Onboarding</a>
+<a href="#missing" class="sub">Missing options</a>
+<a href="#version">8. 1.12 target vs minimum</a>
+<a href="#migration">9. Keys and migrations</a>
+<a href="#alternatives">10. Alternatives</a>
+<a href="#docs">11. Documentation strategy</a>
+<a href="#plan">12. Phased plan</a>
+<a href="#acceptance">13. Acceptance checks</a>
+<a href="#questions">14. Open questions</a>
+<a href="#research">15. Research and citations</a>
+</nav>
+<main>
+<h1>Scripture · Phase 5 settings redesign plan</h1>
+<p class="meta">Planning and research only. December 17, 2026. Plugin 0.12.0 (working tree at <code>5bdf2f8</code> plus the coordinator's ROADMAP edit). Live captures from the <code>test-vault</code> on Obsidian 1.15.1, Minimal theme, light mode. No source, repo, Git or main-vault changes.</p>
+<p><span class="badge b-real">Actual</span> real capture of the unmodified test vault ·
+<span class="badge b-fix">Fixture</span> real capture of a temporary in-memory state, restored afterward ·
+<span class="badge b-prop">Proposal</span> drawn mock-up, not a screenshot</p>
+
+<!-- 0 -->
+<h2 id="decisions">0. Revision 2 · Luke's decisions</h2>
+<div class="callout prop">
+<p><strong>This section supersedes the rest of the report where they differ.</strong> Sections 1–15 are the original audit. Their evidence still stands, but key names, the version floor and the resolved questions below replace what those sections say.</p>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Question</th><th>Decision</th><th>Consequence for the plan</th></tr></thead>
+<tbody>
+<tr><td>Section names</td><td>All noun phrases that name the thing being configured. Verbs stay on buttons and commands (Insert, Add translation, Open sidebar), as in the <code>cli</code> skill's verb/noun split.</td><td>Translations · Sidebar · Inserted passages · Links · Scripture lists · Appearance. Setting names are noun phrases too (below).</td></tr>
+<tr><td>Key renames</td><td>Take the transition now: settings schema v2 with consistent flat keys, one migration, no legacy write-through.</td><td>Keep the five keys other tools read. See <a href="#schema-v2">schema v2</a>.</td></tr>
+<tr><td>Minimum version</td><td>As high as possible without breaking anything.</td><td><strong>1.15.1</strong>, not 1.16.0. See <a href="#floor">version floor</a>.</td></tr>
+<tr><td>API verse numbers</td><td>Callouts from other plugins follow the user's insert choice.</td><td>One <code>insertVerseNumbers</code> setting for the modal, sidebar copy, list copy and <code>getScriptureCallout(s)</code>.</td></tr>
+<tr><td>List copy</td><td>Follows the setting.</td><td>Remove the hard-coded numbering in <code>copyListCallout</code>.</td></tr>
+<tr><td>Sidebar seed state</td><td>Not worth syncing.</td><td><code>lastSidebarState</code> moves to <code>app.saveLocalStorage</code>. It leaves data.json.</td></tr>
+<tr><td>Translations page</td><td>My call, revisable after phone testing.</td><td>A sub-page on <strong>every</strong> platform: one structure, one doc, one test path. The tab shows the default translation and a summary row ("5 translations · 1 problem"). Flipping desktop back to inline is one definition change.</td></tr>
+<tr><td>Hover previews</td><td>Add an on/off setting.</td><td><code>hoverPreviews</code> (default on) under Links.</td></tr>
+<tr><td>Remove</td><td>Confirm before deleting.</td><td>Remove also leaves the list row. It becomes a destructive button inside the Edit dialog, followed by a confirmation, so it can't sit next to Edit and be mis-clicked.</td></tr>
+</tbody></table></div>
+
+<h3 id="naming">Section and setting names</h3>
+<p>Obsidian's own headings are nouns ("Display", "Behavior", "Advanced"). Gerunds such as "Reading" and "Inserting" read as actions, and some would collide with command names ("Insert"). Each heading names what it configures, and each setting names a property of that thing.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Section</th><th>Settings, in order</th></tr></thead>
+<tbody>
+<tr><td><strong>Translations</strong></td><td>Default translation · Translations › (sub-page: list, Add translation…, Check files) · Translation in references</td></tr>
+<tr><td><strong>Sidebar</strong></td><td>New sidebar translation · Verse numbers ("Also used in chapter notes and hover previews. Each sidebar can override this under Aa.")</td></tr>
+<tr><td><strong>Inserted passages</strong></td><td>Format · Callout title · Verse numbers · Callout folding · Verse links</td></tr>
+<tr><td><strong>Links</strong></td><td>Link text · Target translation · Link path · Link destination · Hover previews</td></tr>
+<tr><td><strong>Scripture lists</strong></td><td>Reference column · Reference destination · Source formatting › (when on: Source book names · Source line order)</td></tr>
+<tr><td><strong>Appearance</strong></td><td>Fonts, colors and spacing (opens Style Settings)</td></tr>
+</tbody></table></div>
+<p><strong>Why "Sidebar", not "Sidebar and chapter notes".</strong> Only two settings would sit under the combined heading: the new sidebar translation and reading verse numbers. Chapter notes have no settings of their own. Their folder is part of each translation, and their links are under Links. The sidebar is where you read, so it names the section. The shared verse-number setting says in its description that it also covers chapter notes and hover previews. If notes and sidebar ever need different numbering, the per-sidebar Aa override already covers the sidebar side, so no second global key is needed.</p>
+<p class="small">Two rows are both called "Verse numbers". The section heading gives the scope. Acceptance check: Obsidian's search results must show the group heading. If they don't, rename them "Reading verse numbers" and "Inserted verse numbers". "Link destination" moves to Links because it is link behaviour. Hover previews join it there.</p>
+
+<h3 id="schema-v2">Settings schema v2</h3>
+<p><strong>Pushback, and how far to go.</strong> Once a versioned migration exists, each further rename costs one mapping line and one test, so taking the pain now is cheap. The real cost is outside readers:</p>
+<ul>
+<li><strong>atomwise</strong> reads data.json directly (<code>Code/atomwise/src/utils/scripture-link.js</code>) for <code>defaultTranslation</code>, <code>translations[].name</code>, <code>translations[].notesDirectory</code> and <code>linkPathFormat</code>. If those disappear, it silently falls back to <code>Bible/CSB</code> paths, which produces wrong links without an error.</li>
+<li><strong>Ditto and Study Highlights</strong> read translation objects through <code>getAvailableTranslations()</code>: <code>name</code>, <code>availableAsNotes</code>, <code>notesDirectory</code>.</li>
+</ul>
+<p>Those names are already clear, so they stay. I'd stop at flat keys. Nesting by section (<code>links.textFormat</code>) looks tidier, but Obsidian's default <code>getControlValue</code> reads <code>settings[key]</code>, and atomwise reads flat keys. Nesting would mean custom storage code forever, for no user benefit. Value spellings that are already clear (<code>calloutFolding</code>'s values) aren't renamed for their own sake.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>v1 key(s)</th><th>v2 key</th><th>v2 values</th><th>Migration rule</th></tr></thead>
+<tbody>
+<tr><td><code>translations</code>, <code>defaultTranslation</code>, <code>linkPathFormat</code>, <code>sidebarDefaultTranslation</code>, <code>translationDisplay</code>, <code>calloutFolding</code></td><td>unchanged</td><td>unchanged</td><td>None. The first three are the external contract.</td></tr>
+<tr><td><code>verseNumbersVisible</code> + <code>verseNumberDisplayMode</code></td><td><code>readingVerseNumbers</code></td><td><code>none</code> · <code>first</code> · <code>all</code> (same values as each sidebar's override)</td><td>visible false → <code>none</code>; otherwise the mode.</td></tr>
+<tr><td><code>verseNumbers</code> + <code>includeVerseNumbersOnInsert</code></td><td><code>insertVerseNumbers</code></td><td><code>none</code> · <code>all</code> · <code>all-but-first</code></td><td>The insert toggle decides on/off, because that is the choice you actually make. If on: <code>exclude-first</code> → <code>all-but-first</code>, else <code>all</code>. If off: <code>none</code>. Your data maps to <code>none</code>, which matches what the sermon skill gets today.</td></tr>
+<tr><td><code>insertScriptureFormat</code></td><td><code>insertFormat</code></td><td><code>callout</code> · <code>plain-text</code></td><td><code>scripture-callout</code> → <code>callout</code></td></tr>
+<tr><td><code>calloutReferenceFormat</code></td><td><code>calloutTitleFormat</code></td><td>ReferenceFormat</td><td>copy</td></tr>
+<tr><td><code>includeHiddenLinks</code></td><td><code>calloutVerseLinks</code></td><td>boolean</td><td>copy</td></tr>
+<tr><td><code>linkReferenceFormat</code></td><td><code>linkTextFormat</code></td><td>ReferenceFormat</td><td>copy</td></tr>
+<tr><td><code>linkingStrategy</code></td><td><code>linkTargetTranslation</code></td><td><code>default</code> · <code>passage</code></td><td><code>verse-translation</code> → <code>passage</code>. Stored as chosen. The effective value is computed, never saved over.</td></tr>
+<tr><td><code>openScriptureLinksInSidebar</code></td><td><code>linkDestination</code></td><td><code>note</code> · <code>sidebar</code></td><td>true → <code>sidebar</code></td></tr>
+<tr><td><code>scriptureListReferenceAction</code></td><td><code>listReferenceDestination</code></td><td><code>note</code> · <code>sidebar</code></td><td>copy</td></tr>
+<tr><td><code>scriptureListReferenceFormat</code></td><td><code>listReferenceFormat</code></td><td>ReferenceFormat</td><td>copy</td></tr>
+<tr><td><code>scriptureListReformatSource</code></td><td><code>listSourceFormatting</code></td><td>boolean</td><td>copy</td></tr>
+<tr><td><code>scriptureListSourceReferenceFormat</code></td><td><code>listSourceReferenceFormat</code></td><td>ReferenceFormat without chapter-verse</td><td>copy</td></tr>
+<tr><td><code>scriptureListReorderSourceByBook</code></td><td><code>listSourceOrder</code></td><td><code>as-written</code> · <code>book</code></td><td>true → <code>book</code></td></tr>
+<tr><td>(new)</td><td><code>hoverPreviews</code></td><td>boolean</td><td>default true (current behaviour)</td></tr>
+<tr><td>(new)</td><td><code>settingsVersion</code></td><td><code>2</code></td><td>Absent means v1.</td></tr>
+<tr><td><code>lastSidebarState</code></td><td>removed from data.json</td><td>·</td><td>Moved once to <code>app.saveLocalStorage('scripture-sidebar-seed')</code>, then deleted.</td></tr>
+<tr><td><code>translations[].isValid</code>, <code>.errorMessage</code></td><td>removed from data.json</td><td>·</td><td>Status becomes session state from the data loader's results and Check files. A synced "invalid" flag can be stale on another device. The API type keeps them optional; Ditto and Study Highlights don't read them.</td></tr>
+<tr><td>Legacy keys: <code>referenceFormat</code>, <code>bibleDataPath</code>, <code>defaultVersion</code>, <code>bibleNoteTabTitleMode</code></td><td>migrations deleted</td><td>·</td><td>Delete the pre-v1 migration code after confirming neither vault's data.json still has these keys. The test vault doesn't. The main vault hasn't been checked, per this phase's scope.</td></tr>
+</tbody></table></div>
+<p>The migration is one pure <code>migrateSettings(stored) → {settings, didMigrate}</code>. It is idempotent, removes v1 keys after mapping, and has fixture tests for your real data.json shape. It doesn't keep old keys written for downgrade: you are the only user, and BRAT can reinstall 0.12.0 if needed. The "settings migrated, please verify translations" Notice fires once for v1 → v2, worded as "Scripture settings were updated for version X. Nothing needs your attention." Use the plain message unless the migration actually dropped something.</p>
+<p class="small"><strong>Command side effect.</strong> "Toggle verse numbers" used to remember the mode while numbers were hidden. With one key, the toggle switches between <code>none</code> and the last shown mode, kept in memory for the session (default <code>first</code>). "Show first verse only" and "Show all verse numbers" set the key directly. Command IDs don't change.</p>
+
+<h3 id="contract">Integration contract instead of reading data.json</h3>
+<p>Agreed: atomwise reading <code>data.json</code> is the wrong boundary. That file is the plugin's private storage. Its shape changes with releases (as it will in schema v2), and atomwise also re-implements Scripture's link rules in <code>createScriptureLinkFormatter</code>. A second, quieter leak: <code>getAvailableTranslations()</code> returns the plugin's live translation objects, so a consumer that mutates one changes Scripture's settings.</p>
+<p><strong>Proposal for Scripture (Phase 5G):</strong> a small, documented, versioned read contract on the existing <code>app.plugins.plugins['obsidian-scripture'].api</code>. It favours behaviour over raw values: consumers ask Scripture to format things instead of copying its rules.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Member</th><th>Returns</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>api.version</code></td><td><code>2</code></td><td>Contract version. Consumers can check it before calling new members.</td></tr>
+<tr><td><code>getPreferences()</code></td><td>Frozen copy: <code>{ defaultTranslation, translationDisplay, readingVerseNumbers, links: { textFormat, pathFormat, targetTranslation }, inserts: { format, calloutTitleFormat, verseNumbers, calloutFolding, calloutVerseLinks } }</code></td><td>A curated, public view. Public names are decoupled from storage keys, so storage can change without breaking anyone.</td></tr>
+<tr><td><code>getAvailableTranslations()</code> (existing)</td><td>Frozen copies of <code>{ name, fullName, filePath, availableAsNotes, notesDirectory }</code></td><td>Same fields Ditto and Study Highlights use today, but no longer live settings objects.</td></tr>
+<tr><td><code>formatLinks(references, options?)</code></td><td><code>Array&lt;{ reference, link: string | null, error? }&gt;</code>; options: <code>displayText</code>, <code>translation</code></td><td>Batch link formatting with the user's link text, target and path rules, modelled on <code>getScriptureCallouts</code>. Covers atomwise's whole use. Keep <code>formatVerseReference</code> as is.</td></tr>
+<tr><td><code>getScriptureCallout(s)</code> (existing)</td><td>unchanged</td><td>Already a behaviour contract. Now follows <code>insertVerseNumbers</code>.</td></tr>
+</tbody></table></div>
+<p class="small">Not proposed: a change event. Ditto, Study Highlights and the sermon skill all read at the moment of use, so there's no live consumer that needs one yet. Document the contract in the README's Public API section, with a stability note: members change only with a <code>version</code> bump.</p>
+<p><strong>For atomwise (separate project, after 5G ships).</strong> It runs outside Obsidian, so it can't call the API directly. The clean route is the one the sermon skill already uses: one batched <code>obsidian eval</code> call to <code>api.formatLinks([...])</code> per run. If Obsidian isn't running, atomwise should stop with a clear message, or write plain references. It should never fall back to guessed <code>Bible/CSB</code> paths. Once atomwise stops reading data.json, Scripture's storage keys have no outside readers left.</p>
+<p class="small">Alternative if atomwise must run with Obsidian closed: Scripture writes an explicit, versioned export file (for example, a public preferences JSON next to data.json) whenever settings change. It's still a file, but it's a declared contract rather than private storage. I'd only add it if headless runs turn out to matter.</p>
+
+<h3 id="floor">Version floor: 1.15.1, not 1.16.0</h3>
+<ul>
+<li><strong>1.16 is early access only.</strong> Desktop and mobile 1.16.0 (Dec 2) and 1.16.1 (Dec 9) are labelled "(Early access)", for Catalyst licence holders (<a href="https://obsidian.md/changelog/2026-12-02-desktop-v1.16.0/">1.16.0</a>, <a href="https://obsidian.md/changelog/2026-12-09-desktop-v1.16.1/">1.16.1</a>, <a href="https://obsidian.md/changelog/2026-12-02-mobile-v1.16.0/">mobile 1.16.0</a>). The latest public desktop and mobile release is <a href="https://obsidian.md/changelog/2026-11-12-desktop-v1.15.1/">1.15.1</a> (Nov 12). Your test vault runs 1.15.1, so this Mac is on it.</li>
+<li><strong>A 1.16.0 floor would break your own install.</strong> Obsidian would decline the plugin update on any device still on 1.15.1, including your phone if it's on the public channel. I haven't confirmed whether BRAT enforces <code>minAppVersion</code> the same way.</li>
+<li><strong>Nothing in the design needs 1.16.</strong> Declarative settings (1.13), definition ids (1.14) and every API used are in 1.15.1. 1.16.1's "re-read definitions on open" only saves an <code>update()</code> call.</li>
+<li><strong>Build for 1.16 anyway.</strong> Use <code>el.doc</code>/<code>el.win</code> instead of <code>document</code>/<code>window</code>, because 1.16 mobile settings render in their own document. Don't select on settings DOM structure, since 1.16.0 wraps tabs in <code>.setting-tab-screen</code>. Then raising the floor to 1.16.x when it goes public is a one-line manifest change plus a <code>versions.json</code> entry.</li>
+<li>Coordinator: AGENTS.md's "Target Obsidian 1.12" becomes "Minimum 1.15.1; verify on the current public release".</li>
+</ul>
+
+<h3 id="plan-v2">Revised phased plan</h3>
+<ol>
+<li><strong>5A · Characterize and migrate (pure).</strong> Characterization tests for current outputs. Schema v2 types and defaults, <code>migrateSettings</code> with fixtures (your data.json shape, the legacy-free check, every enum mapping). <code>settings-definitions.ts</code> builds definitions from settings with live format previews. Rename every reader in one pass (<code>tsc</code> finds them).</li>
+<li><strong>5B · Declarative tab.</strong> <code>minAppVersion</code> 1.15.1 plus a versions.json entry. <code>getSettingDefinitions</code> with the six sections, aliases (old labels included), tab icon. Delete <code>display()</code>. Unify verse numbers across modal, sidebar copy, list copy and API. Remove the save-time downgrade.</li>
+<li><strong>5C · Translations page.</strong> Sub-page list with chips and Edit only. Edit dialog with Remove and confirmation, inline validation, new copy. Empty state that hides the other sections. Check files.</li>
+<li><strong>5D · Connections and state.</strong> <code>hoverPreviews</code>. "Sidebar settings…" in More. Aa shows the resolved default. Sidebar seed state in local storage. Session-only validation status.</li>
+<li><strong>5E · Style Settings copy.</strong> Unchanged from §12.</li>
+<li><strong>5F · Docs and release.</strong> README settings reference generated from definitions, a "Renamed settings" table, screenshots. Check that atomwise still produces the same links against the migrated data.json.</li>
+<li><strong>5G · Integration contract.</strong> <code>api.version</code>, <code>getPreferences()</code>, frozen translation copies, <code>formatLinks()</code>. Tests for copy-not-reference and stable public names. Can land with 5B or right after it.</li>
+</ol>
+<p class="small">Follow-up outside this repo: switch atomwise to <code>obsidian eval</code> + <code>formatLinks</code> once 5G ships. Until then, schema v2 keeps the keys it reads.</p>
+
+<!-- 1 -->
+<h2 id="summary">1. Stakeholder summary</h2>
+<div class="callout">
+<p><strong>Recommendation.</strong> Rebuild the tab on Obsidian's declarative settings API (<code>getSettingDefinitions()</code>, 1.13.0+). Group it into six task-based sections. Fold four overlapping verse-number settings into two. Put translations in a compact native list. Raise <code>minAppVersion</code> to 1.14.0 and drop <code>display()</code> (the official "Path A"). No saved key is renamed. One semantic merge needs a small migration.</p>
+<p class="small"><strong>Revised:</strong> the floor is now 1.15.1, keys move to <a href="#schema-v2">schema v2</a>, and translations get a sub-page everywhere. See <a href="#decisions">§0</a>.</p>
+</div>
+<ul>
+<li><strong>Search is the biggest gap.</strong> Obsidian 1.13+ settings search only indexes declared definitions. Searching "verse numbers" returns <em>No settings found</em>. Searching "translation" finds only the plugin's name (<a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s01-obsidian-search-verse-numbers.png">s01</a>, <a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s02-obsidian-search-translation.png">s02</a>). Declarative definitions with aliases fix this.</li>
+<li><strong>Verse numbers are configured in five places with four scopes.</strong> The "Scripture callouts → Verse numbers" dropdown only affects API callers such as the sermon skill. The insert modal and sidebar copy use a separate toggle. List copy ignores both. Proposal: one "Verse numbers in inserted text" setting and one "Verse numbers while reading" setting.</li>
+<li><strong>"Default translation" is filed under Insert defaults.</strong> It actually drives lists, links, the API's primary translation, ordering and the "except default" display rule. It moves to Translations and is marked in the list.</li>
+<li><strong>Translation rows are expensive and risky.</strong> On a phone, five translations fill the first screen before any setting (<a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m02-mobile-scripture-scroll-0.png">m02</a>). Remove deletes immediately with no confirmation or undo. That happened during this audit and was restored (see <a href="#method">Method</a>).</li>
+<li><strong>Visual defects.</strong> A lowercase "scripture callouts" heading. A redundant "Scripture" top heading, which the official lint rule flags. Three free paragraphs outdented from the setting column. Controls with no accessible name.</li>
+<li><strong>Lossy save.</strong> <code>saveSettings()</code> silently rewrites <code>linkingStrategy</code> to the default when fewer than two translations have notes. Re-enabling notes doesn't restore the choice. The effective value should be computed, not saved.</li>
+<li><strong>Appearance stays in Style Settings.</strong> Add a pointer row, sentence-case the older Style Settings titles, and keep their ids so user overrides survive.</li>
+<li><strong>Blockers.</strong> None for planning. Physical iOS/Android checks are still open from Phase 4. Luke should confirm the minimum-version change (<a href="#questions">Q1</a>) and the verse-number merge's effect on API output (<a href="#questions">Q2</a>).</li>
+</ul>
+
+<!-- 2 -->
+<h2 id="method">2. Method and limitations</h2>
+<ul>
+<li><strong>Source audit.</strong> Read <code>settings.ts</code>, <code>types.ts</code>, <code>settings-migrations.ts</code>, <code>translation-modal.ts</code>, <code>translation-settings.ts</code>, <code>modal.ts</code>, <code>callout-formatter.ts</code>, <code>sidebar-preferences.ts</code>, <code>scripture-sidebar-state.ts</code>, <code>scripture-hover.ts</code>, <code>main.ts</code> and the <code>@settings</code> block in <code>styles.css</code>. Every key's readers were traced with source search. Graphify (<code>graphify query</code>) confirmed the module map, but it records symbols, not property-level reads, so key tracing relied on source search.</li>
+<li><strong>Captures.</strong> Obsidian 1.15.1 opens Settings in a popout window (<code>settingsPopoutWindow</code>). <code>obsidian dev:screenshot</code> only sees the main window, so popout captures used Electron <code>webContents.capturePage()</code> at 2× scale. Desktop popout: 900×700. Narrow: 600×844, the popout's minimum width. Phone: main window 390×844 with <code>app.emulateMobile(true)</code> (<code>is-phone</code>).</li>
+<li><strong>Fixtures.</strong> Conditional states were made by mutating <code>plugin.settings</code> in memory without saving, then restoring from a JSON snapshot. The data.json hash was checked after each fixture.</li>
+<li><strong>Restored.</strong> Settings closed, no dialogs, popout bounds 900×700, main window 1291×1061, mobile emulation off (<code>EmulateMobile</code> unset), Moonstone/Minimal theme, Style Settings sections collapsed, Style Settings <code>data.json</code> unchanged. Scripture <code>data.json</code> is byte-identical to the pre-audit copy (SHA-1 <code>8dbea1d…</code>). <code>git status</code> matches the start.</li>
+</ul>
+<div class="callout warn">
+<p><strong>Incident, fully restored.</strong> A capture step clicked the first <code>.mod-cta</code> button to open Add translation. In 1.15.1, <code>setWarning()</code> renders Remove as <code>mod-destructive mod-cta</code>, so the click hit CSB's <strong>Remove</strong>. CSB was deleted and saved at once, and both defaults fell back to NET. Settings were restored from the snapshot and the sidebar was returned to CSB Luke 2. data.json was rewritten byte-for-byte. Edit-modal captures taken during that window were discarded and retaken. This is also product evidence: one click deletes a translation and silently changes two defaults.</p>
+</div>
+<p><strong>Limitations.</strong></p>
+<ul>
+<li>Native <code>&lt;select&gt;</code> menus render as OS menus that <code>capturePage</code> cannot see. Option lists are documented from source instead.</li>
+<li>Phone captures are emulation. Safe areas, the software keyboard, OS text scaling and touch hit areas need physical devices.</li>
+<li>Dark mode and other themes weren't captured. Some contrast findings (pale Remove buttons, toggle states) are specific to Minimal's e-ink light scheme.</li>
+<li>The test vault runs 1.15.1. Official changelogs list 1.16.0 and 1.16.1 as current; 1.16.1 changes when definitions are re-read.</li>
+<li>Obsidian's own submission-requirements page returned "does not exist". No official accessibility guidance for plugins was found.</li>
+<li>Codex's earlier 42 unlabeled captures in the parent folder were not used. Their state couldn't be verified.</li>
+</ul>
+
+<!-- 3 -->
+<h2 id="gallery">3. Screenshot gallery</h2>
+<p class="small">Click any image for the full 2× capture. Consecutive captures overlap so the pane can be read end to end.</p>
+
+<h3 id="gallery-desktop">Desktop pane, unmodified <span class="badge b-real">Actual</span></h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d01-desktop-top.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d01-desktop-top.png" alt="Top of Scripture settings: redundant Scripture heading, translation rows with Edit and pale Remove buttons"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d01-desktop-top.png">d01</a> Top. Redundant "Scripture" heading. Rows show full name and file path, but not the short name, default or notes status. Remove text is barely legible in this theme.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d02-desktop-scroll-520.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d02-desktop-scroll-520.png" alt="Add and validate rows, Scripture sidebar section, Insert defaults"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d02-desktop-scroll-520.png">d02</a> Add/Validate as full rows. Sidebar section. "Default translation" sits under Insert defaults.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d03-desktop-scroll-1040.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d03-desktop-scroll-1040.png" alt="Insert defaults, Scripture links, lowercase scripture callouts heading"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d03-desktop-scroll-1040.png">d03</a> Links section. Link translation shows the "fewer than two" explanation. Lowercase "scripture callouts" heading.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d04-desktop-scroll-1560.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d04-desktop-scroll-1560.png" alt="Callout settings and Scripture lists"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d04-desktop-scroll-1560.png">d04</a> Callouts and lists. The callout "Verse numbers" dropdown sits far from the insert toggle it overlaps with.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d05-desktop-scroll-2080.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d05-desktop-scroll-2080.png" alt="Scripture notes section with outdented paragraph"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/d05-desktop-scroll-2080.png">d05</a> End. The "Scripture notes" intro paragraph is outdented. Show/mode is a toggle plus a dropdown that stays active when numbers are hidden.</figcaption></figure>
+</div>
+
+<h3 id="gallery-fixtures">Conditional states <span class="badge b-fix">Fixture</span></h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f01-fixture-links-enabled-basename.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f01-fixture-links-enabled-basename.png" alt="Link translation enabled and basename warning"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f01-fixture-links-enabled-basename.png">f01</a> Fixture: NET given notes and basename links on. Link translation is enabled. The basename warning appears as a free orange paragraph, outdented and not tied to its control.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f02-fixture-list-reformat-on.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f02-fixture-list-reformat-on.png" alt="List reformat on reveals two more settings"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f02-fixture-list-reformat-on.png">f02</a> Fixture: reformat on reveals "source reference format" and "Reorder". Neither is mentioned while hidden.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f03-fixture-invalid-translation.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f03-fixture-invalid-translation.png" alt="Invalid translation shows red cross and message"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f03-fixture-invalid-translation.png">f03</a> Fixture: MSG marked invalid. Status is an emoji plus a long path, with no fix action.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f04-fixture-no-translations.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f04-fixture-no-translations.png" alt="Empty state with all sections still visible"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f04-fixture-no-translations.png">f04</a> Fixture: no translations. Outdented empty message. Validate all stays active with nothing to check. Every other section still renders.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f05-fixture-no-translations-defaults.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f05-fixture-no-translations-defaults.png" alt="Empty state dropdowns"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/f05-fixture-no-translations-defaults.png">f05</a> Fixture: dropdowns read "No translations configured" instead of guiding setup.</figcaption></figure>
+</div>
+
+<h3 id="gallery-modals">Translation Add and Edit modals <span class="badge b-real">Actual</span></h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t01-modal-add-translation.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t01-modal-add-translation.png" alt="Add translation modal"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t01-modal-add-translation.png">t01</a> Add. Placeholders (<code>Bible/ESV/esv.json</code>, <code>ESV</code>) look like entered values in this theme. "json" is lowercase. The toggle copy reads "Check if…".</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t02-modal-add-notes-on.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t02-modal-add-notes-on.png" alt="Notes toggle on reveals directory"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t02-modal-add-notes-on.png">t02</a> Notes toggle on reveals the directory field (in-modal state only, cancelled).</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t03-modal-add-file-suggest.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t03-modal-add-file-suggest.png" alt="File suggestions list"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t03-modal-add-file-suggest.png">t03</a> File suggestions work but include already configured files without marking them.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t04-modal-edit-csb-with-notes.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t04-modal-edit-csb-with-notes.png" alt="Edit CSB with notes"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t04-modal-edit-csb-with-notes.png">t04</a> Edit CSB (notes on, <code>Bible/CSB</code>). Cancelled.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t05-modal-edit-net-json-only.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t05-modal-edit-net-json-only.png" alt="Edit NET without notes"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/t05-modal-edit-net-json-only.png">t05</a> Edit NET (text only, directory hidden). Cancelled.</figcaption></figure>
+</div>
+
+<h3 id="gallery-search">Obsidian settings search <span class="badge b-real">Actual</span></h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s01-obsidian-search-verse-numbers.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s01-obsidian-search-verse-numbers.png" alt="No settings found for verse numbers"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s01-obsidian-search-verse-numbers.png">s01</a> "verse numbers": <strong>No settings found</strong>, although Scripture has five such controls.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s02-obsidian-search-translation.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s02-obsidian-search-translation.png" alt="Search translation only matches plugin"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/s02-obsidian-search-translation.png">s02</a> "translation": matches the plugin entry only, not any row.</figcaption></figure>
+</div>
+
+<h3 id="gallery-narrow">Narrow and phone layouts</h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n01-narrow-600px-scroll-0.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n01-narrow-600px-scroll-0.png" alt="Narrow 600px top"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n01-narrow-600px-scroll-0.png">n01</a> <span class="badge b-real">Actual</span> 600 px popout (minimum width).</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n02-narrow-600px-scroll-650.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n02-narrow-600px-scroll-650.png" alt="Narrow 650"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n02-narrow-600px-scroll-650.png">n02</a> Controls stack under labels.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n03-narrow-600px-scroll-1300.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n03-narrow-600px-scroll-1300.png" alt="Narrow 1300"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n03-narrow-600px-scroll-1300.png">n03</a> Long labels wrap ("Include verse numbers when inserting").</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n04-narrow-600px-scroll-1950.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n04-narrow-600px-scroll-1950.png" alt="Narrow 1950"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n04-narrow-600px-scroll-1950.png">n04</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n05-narrow-600px-scroll-2600.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n05-narrow-600px-scroll-2600.png" alt="Narrow 2600"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n05-narrow-600px-scroll-2600.png">n05</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n06-narrow-600px-scroll-2800.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n06-narrow-600px-scroll-2800.png" alt="Narrow end"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/n06-narrow-600px-scroll-2800.png">n06</a> End.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m01-mobile-settings-root.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m01-mobile-settings-root.png" alt="Emulated phone settings root"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m01-mobile-settings-root.png">m01</a> <span class="badge b-real">Actual, emulated phone</span> Settings root with page navigation.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m02-mobile-scripture-scroll-0.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m02-mobile-scripture-scroll-0.png" alt="Phone Scripture top"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m02-mobile-scripture-scroll-0.png">m02</a> Page title "Scripture" plus a second "Scripture" heading. Each translation takes about 290 px; five fill the screen.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m03-mobile-scripture-scroll-620.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m03-mobile-scripture-scroll-620.png" alt="Phone 620"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m03-mobile-scripture-scroll-620.png">m03</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m04-mobile-scripture-scroll-1240.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m04-mobile-scripture-scroll-1240.png" alt="Phone 1240"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m04-mobile-scripture-scroll-1240.png">m04</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m05-mobile-scripture-scroll-1860.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m05-mobile-scripture-scroll-1860.png" alt="Phone 1860"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m05-mobile-scripture-scroll-1860.png">m05</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m06-mobile-scripture-scroll-2480.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m06-mobile-scripture-scroll-2480.png" alt="Phone 2480"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m06-mobile-scripture-scroll-2480.png">m06</a> About 330 px per setting. The whole tab is about 5.7 phone screens (scroll height 4,491 px).</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m07-mobile-scripture-scroll-3100.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m07-mobile-scripture-scroll-3100.png" alt="Phone 3100"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m07-mobile-scripture-scroll-3100.png">m07</a></figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m08-mobile-scripture-scroll-3720.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m08-mobile-scripture-scroll-3720.png" alt="Phone end"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/m08-mobile-scripture-scroll-3720.png">m08</a> End.</figcaption></figure>
+</div>
+
+<h3 id="gallery-style">Style Settings, Scripture section <span class="badge b-real">Actual</span></h3>
+<p class="small">Expanded for capture, then recollapsed; Style Settings data unchanged. Values shown are the test vault's existing overrides.</p>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y01-style-settings-scripture-2240.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y01-style-settings-scripture-2240.png" alt="Bible Text Display"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y01-style-settings-scripture-2240.png">y01</a> "Bible Text Display" in Title Case. Verse-number styling for chapter notes.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y02-style-settings-scripture-2760.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y02-style-settings-scripture-2760.png" alt="Typography"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y02-style-settings-scripture-2760.png">y02</a> Typography. The default chapter-heading font is the commercial "Equity Caps A".</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y03-style-settings-scripture-3280.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y03-style-settings-scripture-3280.png" alt="Sidebar typography"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y03-style-settings-scripture-3280.png">y03</a> Sidebar section in sentence case. Raw CSS text fields (<code>var(--h3-size)</code>).</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y04-style-settings-scripture-3800.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y04-style-settings-scripture-3800.png" alt="Sidebar spacing and list"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y04-style-settings-scripture-3800.png">y04</a> A second gutter width and a second justify control duplicate the chapter-note ones.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y05-style-settings-scripture-4300.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y05-style-settings-scripture-4300.png" alt="Scripture List styling"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/y05-style-settings-scripture-4300.png">y05</a> "Scripture List" in Title Case. "scriptureList" code name in descriptions.</figcaption></figure>
+</div>
+
+<h3 id="gallery-sidebar">Sidebar local controls <span class="badge b-real">Actual</span></h3>
+<div class="gallery">
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p01-sidebar-aa-reading-preferences.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p01-sidebar-aa-reading-preferences.png" alt="Aa panel"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p01-sidebar-aa-reading-preferences.png">p01</a> Aa panel: 75–200% text size with Reset, and a "Verse numbers · Use global setting / None / First / All" override. Nothing links to the global setting.</figcaption></figure>
+<figure><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p02-sidebar-more-menu.png"><img src="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p02-sidebar-more-menu.png" alt="More menu"></a><figcaption><a href="file:///Users/luke/.codex/visualizations/2026/12/17/01a285ae-c176-7521-9e66-c297c3e3d4cb/phase-5-settings-report/captures/p02-sidebar-more-menu.png">p02</a> More menu has a single item, so it has room for a "Sidebar settings" entry.</figcaption></figure>
+</div>
+
+<!-- 4 -->
+<h2 id="findings">4. Findings</h2>
+<p>Ordered by user impact. V = visual capture, S = source.</p>
+<ol class="findings">
+<li><strong>Not searchable (V).</strong> 1.13+ indexes only declared definitions (<a href="https://docs.obsidian.md/Plugins/User+interface/Settings">Settings docs</a>, "Imperative pages" callout). See s01 and s02.</li>
+<li><strong>Verse-number sprawl (S).</strong> Five controls across four scopes:
+ <ul>
+ <li><code>verseNumbers</code> (include / exclude / exclude-first) is only read when <code>includeVerseNumbers</code> is undefined. Only <code>ScriptureAPI.getScriptureCallout(s)</code> leaves it undefined (<code>scripture-api.ts:56</code>). The settings label says it controls "Scripture callouts", but the insert modal never uses it.</li>
+ <li><code>includeVerseNumbersOnInsert</code> sets the modal toggle's default and the sidebar's Copy callout and Copy text (<code>sidebar-copy.ts:30</code>).</li>
+ <li><code>copyListCallout</code> always numbers multi-verse passages (<code>scripture-list-clipboard.ts:78</code>) and ignores both settings.</li>
+ <li><code>verseNumbersVisible</code> plus <code>verseNumberDisplayMode</code> cover chapter notes, the sidebar and hover previews. Two commands also flip them.</li>
+ <li>Each sidebar has a per-view override (Aa panel).</li>
+ </ul></li>
+<li><strong>Misfiled default translation (V, S).</strong> Labelled "Translation to use by default in Scripture insert modals". It also sets the list default, the API primary, link fallback, "except default" display, list ordering, sidebar fallback and note-switcher order.</li>
+<li><strong>Destructive Remove (V).</strong> No confirmation or undo. Removing the default silently reassigns both defaults (<code>translation-settings.ts:21-26</code>). Five buttons share the accessible name "Remove", and five share "Edit".</li>
+<li><strong>Silent data change on save (S).</strong> <code>main.ts:349</code> rewrites <code>linkingStrategy</code> when note translations drop below two. <code>getEffectiveLinkingStrategy()</code> already computes the effective value, so the rewrite isn't needed.</li>
+<li><strong>Heading and layout defects (V).</strong> Top-level "Scripture" heading (lint <code>no-problematic-settings-headings</code>). "scripture callouts" lowercase. Free <code>&lt;p&gt;</code> elements for the notes intro, basename warning and empty state are outdented and not associated with their controls.</li>
+<li><strong>Hidden dependents (V).</strong> List source format and Reorder appear only after the reformat toggle, with no hint. Verse display mode stays active when numbers are off.</li>
+<li><strong>Labels describe implementation, not outcome.</strong> "Include hidden links to all verses in ranges", "Link path format · Configured notes path", "Reformat Scripture list source", "Default insert Scripture format · How insert Scripture opens by default".</li>
+<li><strong>Accessibility (V, DOM).</strong> Dropdowns and toggles in the tab have no <code>aria-label</code> or <code>aria-labelledby</code>. Toggles are a focusable <code>label.checkbox-container</code> with no switch role. Modal inputs have no accessible names, and placeholders stand in for labels. Validation uses an emoji and a Notice.</li>
+<li><strong>Mobile cost (V).</strong> 5.7 screens on a phone. Translation management dominates the first screen.</li>
+<li><strong>Sync churn (S).</strong> <code>persistSidebarState</code> writes all of data.json whenever a sidebar's state changes (<code>main.ts:436</code>). This is per-device reading position stored in a synced settings file.</li>
+<li><strong>No hover control (S).</strong> Hover previews are always on and pre-empt native Page preview with <code>stopImmediatePropagation</code> (<code>scripture-hover.ts:40</code>), so Page preview's own modifier setting doesn't apply. They use the most recently used sidebar's translation, which isn't documented.</li>
+<li><strong>Style Settings inconsistency (V).</strong> Mixed Title Case and sentence case. Duplicate gutter and justify controls for notes and sidebar. Raw CSS fields. A commercial default font.</li>
+<li><strong>Disconnected local preferences (V).</strong> The Aa panel says "Use global setting" but doesn't say where that setting is, and the plugin settings never mention per-sidebar overrides.</li>
+</ol>
+
+<!-- 5 -->
+<h2 id="inventory">5. Full inventory and mapping</h2>
+<p>Every user-facing setting, action and persisted field. "Proposed" refers to the section numbers in the <a href="#wireframe">wireframe</a>. Verdicts: <span class="keep verdict">keep</span>, <span class="move verdict">move</span>, <span class="combine verdict">combine</span>, <span class="rename verdict">rename</span>, <span class="retire verdict">retire</span>.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Key / action</th><th>Current label · section · control</th><th>Default</th><th>Read by / effect</th><th>Dependencies, hidden states</th><th>Proposed</th><th>Verdict, why</th></tr></thead>
+<tbody>
+<tr><td><code>translations[]</code></td><td>Rows "Full name / path" · Translations · Edit, Remove buttons</td><td><code>[]</code></td><td>Everything</td><td>Ordered default-first, then by short name. Shows <code>isValid=false</code> inline.</td><td>1 Translations · native list</td><td><span class="combine verdict">combine</span>: one compact row per translation with short name, default chip, notes status and error. Edit, Make default and Remove as icon buttons with names.</td></tr>
+<tr><td>Add translation</td><td>Full row + CTA</td><td>·</td><td>Opens modal</td><td>·</td><td>1 · list <code>addItem</code> "Add translation…"</td><td><span class="move verdict">move</span> into the list footer (tappable row on mobile).</td></tr>
+<tr><td>Validate all</td><td>Full row + button</td><td>·</td><td>Writes <code>isValid</code>/<code>errorMessage</code>, saves</td><td>Active with zero translations</td><td>1 · list extra button "Check files" (refresh icon, tooltip)</td><td><span class="move verdict">move</span>; also validate on modal save (already happens).</td></tr>
+<tr><td><code>t.filePath</code></td><td>"File path" · modal · text + file suggest</td><td>·</td><td>Loader</td><td>Autofills names from JSON</td><td>Modal field 1</td><td><span class="rename verdict">rename</span> "Bible data file"; mark already-configured suggestions.</td></tr>
+<tr><td><code>t.name</code></td><td>"Translation name"</td><td>·</td><td>Reference suffix, links, API id</td><td>Case-insensitively unique</td><td>Modal field 2</td><td><span class="rename verdict">rename</span> "Abbreviation"; validate inline.</td></tr>
+<tr><td><code>t.fullName</code></td><td>"Full name"</td><td>·</td><td>Dropdown labels, sidebar menu</td><td>·</td><td>Modal field 3</td><td><span class="keep verdict">keep</span>, with clearer example.</td></tr>
+<tr><td><code>t.availableAsNotes</code></td><td>"Available as Scripture notes in the vault" · toggle</td><td>false</td><td>Note resolution, links, switching, link routing, hover</td><td>Reveals directory</td><td>Modal field 4</td><td><span class="rename verdict">rename</span> "Chapter notes in this vault".</td></tr>
+<tr><td><code>t.notesDirectory</code></td><td>"Scripture notes directory" · text + folder suggest</td><td>·</td><td>Same as above</td><td>Required if notes on; kept but ignored when off</td><td>Modal field 5</td><td><span class="rename verdict">rename</span> "Chapter notes folder".</td></tr>
+<tr><td><code>t.isValid</code>, <code>t.errorMessage</code></td><td>Inline "❌ message"</td><td>·</td><td>Display only</td><td>Written by Validate all</td><td>Status chip + desc</td><td><span class="keep verdict">keep</span> as persisted state (see §6).</td></tr>
+<tr><td>Remove translation</td><td>Warning button</td><td>·</td><td>Immediate save</td><td>Reassigns defaults</td><td>List <code>onDelete</code> + confirm</td><td><span class="keep verdict">keep</span>, with confirmation naming the consequences.</td></tr>
+<tr><td><code>defaultTranslation</code></td><td>"Default translation" · Insert defaults · dropdown</td><td><code>''</code> → first added</td><td>Insert, list default, API primary, links, display rule, ordering, sidebar fallback</td><td>Re-renders tab</td><td>1 · "Default translation" dropdown above list + chip</td><td><span class="move verdict">move</span>: it is global.</td></tr>
+<tr><td><code>translationDisplay</code></td><td>"Translation display" · callouts</td><td><code>except-default</code></td><td>Callout titles, links via insert modal, list reference column, list callout copy</td><td>Depends on the default</td><td>1 · "Show translation in references"</td><td><span class="move verdict">move</span>: applies everywhere, and depends on the default.</td></tr>
+<tr><td><code>sidebarDefaultTranslation</code></td><td>"Default sidebar translation" · Sidebar</td><td>= default</td><td>First sidebar, contextual command, URI without a sidebar</td><td>Auto-falls back if removed</td><td>2 · "New sidebar translation"</td><td><span class="rename verdict">rename</span>, <span class="keep verdict">keep</span>.</td></tr>
+<tr><td><code>openScriptureLinksInSidebar</code></td><td>"Open Scripture links in sidebar" · toggle</td><td>false</td><td>Link interceptor</td><td>Needs note translations</td><td>2 · "Chapter-note links open in" dropdown (Note / Sidebar)</td><td><span class="rename verdict">rename</span>, shown as a 2-option dropdown that pairs with the next row. Stored boolean unchanged.</td></tr>
+<tr><td><code>scriptureListReferenceAction</code></td><td>"Reference click action" · Lists</td><td><code>note</code></td><td>List renderer</td><td>Cmd/Ctrl-click opens note</td><td>2 · "List references open in"</td><td><span class="move verdict">move</span> next to its sibling routing choice.</td></tr>
+<tr><td><code>verseNumbersVisible</code> + <code>verseNumberDisplayMode</code></td><td>Toggle + dropdown · Scripture notes</td><td>true, first</td><td>Notes, sidebar, hover, commands</td><td>Mode irrelevant when hidden</td><td>2 · "Verse numbers while reading": None / First in each paragraph / All</td><td><span class="combine verdict">combine</span> into one virtual control over both keys.</td></tr>
+<tr><td><code>insertScriptureFormat</code></td><td>"Default insert Scripture format"</td><td>callout</td><td>Modal initial value</td><td>Passage mode only</td><td>3 · "Insert as": Callout / Plain text</td><td><span class="rename verdict">rename</span>.</td></tr>
+<tr><td><code>calloutReferenceFormat</code></td><td>"Callout reference format"</td><td>full-name</td><td>Callout title, API</td><td>·</td><td>3 · "Callout title"</td><td><span class="rename verdict">rename</span>, with live example.</td></tr>
+<tr><td><code>verseNumbers</code></td><td>"Verse numbers" · callouts · 3 options</td><td>exclude</td><td>API only (today)</td><td>Overridden by every UI path</td><td>3 · "Verse numbers": None / All / All but the first</td><td><span class="combine verdict">combine</span>: becomes the one inserted-text setting (see §9).</td></tr>
+<tr><td><code>includeVerseNumbersOnInsert</code></td><td>"Include verse numbers when inserting"</td><td>false</td><td>Modal default, sidebar copy</td><td>·</td><td>(derived)</td><td><span class="retire verdict">retire from UI</span>; keep key, written through for downgrade.</td></tr>
+<tr><td><code>calloutFolding</code></td><td>"Callout folding"</td><td>not-foldable</td><td>Callout header</td><td>·</td><td>3 · "Callouts can fold": No / Yes, open / Yes, closed</td><td><span class="rename verdict">rename</span>.</td></tr>
+<tr><td><code>includeHiddenLinks</code></td><td>"Include hidden links to all verses in ranges"</td><td>false</td><td>Multi-verse callouts</td><td>Needs note translation</td><td>3 · "Link every verse in a range"</td><td><span class="rename verdict">rename</span>; describe the backlinks benefit.</td></tr>
+<tr><td><code>linkReferenceFormat</code></td><td>"Link reference format"</td><td>standard-abbrev</td><td>Insert link, Convert to wikilinks, API</td><td>·</td><td>4 · "Link text"</td><td><span class="rename verdict">rename</span>.</td></tr>
+<tr><td><code>linkingStrategy</code></td><td>"Link translation" · option disabled when &lt;2</td><td>default-translation</td><td><code>resolveScriptureLink</code></td><td>Silently downgraded on save</td><td>4 · "Link to", disabled with reason when &lt;2</td><td><span class="keep verdict">keep</span>; stop the downgrade.</td></tr>
+<tr><td><code>linkPathFormat</code></td><td>"Link path format"</td><td>configured-path</td><td>Link targets</td><td>Basename shows warning paragraph</td><td>4 · "Link style": Full path / Note name only</td><td><span class="rename verdict">rename</span>; warning moves into a dynamic description.</td></tr>
+<tr><td><code>scriptureListReferenceFormat</code></td><td>"Scripture list reference format"</td><td>full-name</td><td>Rendered reference column</td><td>·</td><td>5 · "Reference column"</td><td><span class="rename verdict">rename</span>.</td></tr>
+<tr><td><code>scriptureListReformatSource</code></td><td>"Reformat Scripture list source"</td><td>false</td><td>Normalization</td><td>Reveals next two</td><td>5 · "Tidy list source"</td><td><span class="rename verdict">rename</span>; say what changes in the note.</td></tr>
+<tr><td><code>scriptureListSourceReferenceFormat</code></td><td>Hidden until tidy on</td><td>standard-abbrev</td><td>Normalization</td><td>chapter-verse disallowed</td><td>5 · "Book names in source" (indented, visible when tidy on)</td><td><span class="keep verdict">keep</span> conditional.</td></tr>
+<tr><td><code>scriptureListReorderSourceByBook</code></td><td>Hidden until tidy on</td><td>false</td><td>Normalization</td><td>·</td><td>5 · "Sort by book order"</td><td><span class="keep verdict">keep</span> conditional.</td></tr>
+<tr><td>Style Settings (30 ids)</td><td>Style Settings plugin</td><td>see CSS</td><td>CSS variables and classes</td><td>Needs Style Settings plugin</td><td>6 · pointer row "Fonts, colors and spacing"</td><td><span class="keep verdict">keep</span> ids; sentence-case titles; document duplicates.</td></tr>
+<tr><td>Sidebar <code>textScale</code>, <code>verseNumbers</code></td><td>Aa panel per sidebar</td><td>100, inherit</td><td>That sidebar</td><td>Workspace state</td><td>Stays in sidebar; explained in 2</td><td><span class="keep verdict">keep</span> local; add "Sidebar settings" link.</td></tr>
+<tr><td><code>lastSidebarState</code></td><td>None (internal)</td><td>null</td><td>Seeds new sidebars</td><td>Written on scroll/navigation</td><td>Not a setting</td><td>See §6.</td></tr>
+<tr><td>Commands: Toggle verse numbers, Show first, Show all</td><td>Command palette</td><td>·</td><td>Write the reading keys</td><td>·</td><td>Documented under 2</td><td><span class="keep verdict">keep</span> (released IDs).</td></tr>
+<tr><td>Insert modal per-use controls</td><td>Output format, reference format, verse numbers</td><td>From settings</td><td>Single insertion</td><td>Link mode hides two</td><td>Unchanged; verse toggle becomes the 3-way choice</td><td><span class="keep verdict">keep</span> as one-off overrides.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Style Settings controls in scope</h3>
+<details><summary>All 30 Style Settings entries, with proposed treatment</summary>
+<div class="tablewrap"><table>
+<thead><tr><th>Group</th><th>Ids (title)</th><th>Treatment</th></tr></thead>
+<tbody>
+<tr><td>Bible Text Display (chapter notes)</td><td>bible-gutter-width, bible-verse-font-size, bible-verse-color, bible-verse-top-offset, bible-heading-indent</td><td>Sentence-case titles ("Verse number margin width"). Rename the group "Chapter notes". Keep ids.</td></tr>
+<tr><td>Typography (chapter notes)</td><td>bible-chapter-heading-font (default "Equity Caps A"), bible-chapter-heading-size, bible-text-justify (class toggle, default on)</td><td>Default font should fall back to a theme variable. Equity is licensed, so most users fall back silently today. Sentence case.</td></tr>
+<tr><td>Scripture sidebar</td><td>scripture-sidebar-reference-font, -reference-size, -text-font, -text-size, -line-height, -content-width, -text-alignment, -reading-padding, -paragraph-spacing, -poetry-indent, -gutter-width</td><td>Already sentence case. Note the overlap with notes justify and gutter. Optional future change: inherit the notes value by default.</td></tr>
+<tr><td>Scripture List</td><td>scripture-list-reference-font, -reference-size, -text-font, -text-size, -reference-uppercase, -highlight-background-color, -highlight-outline-color</td><td>Sentence case. Say "Scripture list" instead of "scriptureList".</td></tr>
+</tbody></table></div>
+<p class="small">Changing ids would orphan saved Style Settings values, so only titles and descriptions change.</p>
+</details>
+
+<!-- 6 -->
+<h2 id="state">6. Settings vs persisted internal state</h2>
+<div class="cols">
+<div class="card"><strong>User settings</strong> (synced data.json, shown in tab): everything in §5 except the rows below.</div>
+<div class="card"><strong>Derived status</strong>: <code>isValid</code>, <code>errorMessage</code>. Cache of the last check. Keep in data.json (harmless, useful offline) but never present as an editable value.</div>
+<div class="card"><strong>Per-view workspace state</strong>: each sidebar's translation, position, <code>textScale</code> and verse override. Already in Obsidian's workspace via <code>getState</code>. That's correct.</div>
+<div class="card"><strong>Seed state</strong>: <code>lastSidebarState</code>. Device-local by nature. It's written to the synced settings file on every state change. Recommend moving it to <code>app.saveLocalStorage</code> (1.8.7+), reading the old key once as a fallback, and not writing it to data.json afterward (<a href="#questions">Q4</a>).</div>
+</div>
+
+<!-- 7 -->
+<h2 id="design">7. Recommended design</h2>
+<p>A single tab with six task-based groups, written as declarative definitions. Translations come first because nothing else works without them. Daily reading and inserting come next, then reference minutiae. No sub-pages except translations on mobile, following the official guidance to "use sub-pages sparingly" (<a href="https://docs.obsidian.md/Plugins/User+interface/Settings">Settings docs</a>).</p>
+
+<h3 id="wireframe">Proposed layout <span class="badge b-prop">Proposal · mock-up, not a screenshot</span></h3>
+<div class="cols">
+<div class="wf"><div class="label">Proposal · desktop, 1.14+ declarative tab</div>
+<div class="mock">
+<div class="grp">Translations</div>
+<div class="row"><div><div class="nm">Default translation</div><div class="ds">Used when a reference doesn't name one: inserting, lists, links and other plugins.</div></div><div class="ctl">CSB · Christian Standard Bible ▾</div></div>
+<div class="row"><div><div class="nm">CSB<span class="chip def">Default</span><span class="chip">Chapter notes</span></div><div class="ds">Christian Standard Bible · Bible/CSB</div></div><div class="icons">✎ Edit CSB · ★ · 🗑 Remove CSB</div></div>
+<div class="row"><div><div class="nm">ESV<span class="chip">Text only</span></div><div class="ds">English Standard Version</div></div><div class="icons">✎ · ☆ · 🗑</div></div>
+<div class="row"><div><div class="nm">MSG<span class="chip err">File not found</span></div><div class="ds">Data/scripture/msg.json is missing. Edit to choose another file.</div></div><div class="icons">✎ · ☆ · 🗑</div></div>
+<div class="add">＋ Add translation…  <span class="small">(list header: ⟳ Check files)</span></div>
+<div class="row"><div><div class="nm">Show translation in references</div><div class="ds">e.g. John 3:16 NLT · John 3:16</div></div><div class="ctl">Except the default ▾</div></div>
+
+<div class="grp">Reading</div>
+<div class="row"><div><div class="nm">Verse numbers while reading</div><div class="ds">Chapter notes, sidebars and hover previews. Each sidebar can override this under Aa.</div></div><div class="ctl">First in each paragraph ▾</div></div>
+<div class="row"><div><div class="nm">New sidebar translation</div><div class="ds">For the first sidebar and when no sidebar is open.</div></div><div class="ctl">CSB ▾</div></div>
+<div class="row"><div><div class="nm">Chapter-note links open in</div><div class="ds">Cmd-click or middle-click always opens the note.</div></div><div class="ctl">Sidebar ▾</div></div>
+<div class="row"><div><div class="nm">List references open in</div></div><div class="ctl">Chapter note ▾</div></div>
+
+<div class="grp">Inserting passages</div>
+<div class="row"><div><div class="nm">Insert as</div></div><div class="ctl">Callout ▾</div></div>
+<div class="row"><div><div class="nm">Callout title</div><div class="ds">Preview: James 1:16–18</div></div><div class="ctl">Full book name ▾</div></div>
+<div class="row"><div><div class="nm">Verse numbers</div><div class="ds">Inserted and copied passages, and callouts from other plugins. You can change it each time you insert.</div></div><div class="ctl">None ▾</div></div>
+<div class="row"><div><div class="nm">Callouts can fold</div></div><div class="ctl">No ▾</div></div>
+<div class="row"><div><div class="nm">Link every verse in a range</div><div class="ds">Adds hidden links so each verse shows a backlink.</div></div><div class="tog"></div></div>
+
+<div class="grp">Links</div>
+<div class="row"><div><div class="nm">Link text</div><div class="ds">Preview: [[Bible/CSB/James 1#16|Jas 1:16–18]]</div></div><div class="ctl">Standard abbreviation ▾</div></div>
+<div class="row"><div><div class="nm">Link to</div><div class="ds">Needs two translations with chapter notes.</div></div><div class="ctl" style="opacity:.5">Default translation ▾</div></div>
+<div class="row"><div><div class="nm">Link style</div></div><div class="ctl">Full path ▾</div></div>
+
+<div class="grp">Scripture lists</div>
+<div class="row"><div><div class="nm">Reference column</div></div><div class="ctl">Full book name ▾</div></div>
+<div class="row"><div><div class="nm">Tidy list source</div><div class="ds">Rewrites references in the note when you leave the block.</div></div><div class="tog on"></div></div>
+<div class="row hidden"><div><div class="nm">Book names in source</div></div><div class="ctl">Standard abbreviation ▾</div></div>
+<div class="row hidden"><div><div class="nm">Sort by book order</div></div><div class="tog"></div></div>
+
+<div class="grp">Appearance</div>
+<div class="row"><div><div class="nm">Fonts, colors and spacing</div><div class="ds">Styled through the Style Settings plugin.</div></div><div class="ctl">Open Style Settings</div></div>
+</div>
+<p class="small">Purple-edged rows are visible only when their parent is on. Hidden rows drop out of search for that render.</p>
+</div>
+
+<div class="wf"><div class="label">Proposal · phone</div>
+<div class="phone mock">
+<div class="grp">Translations</div>
+<div class="row"><div><div class="nm">Default translation</div></div><div class="ctl">CSB ▾</div></div>
+<div class="row"><div><div class="nm">Manage translations</div><div class="ds">5 translations · 1 problem</div></div><div class="ctl">›</div></div>
+<div class="row"><div><div class="nm">Show translation in references</div></div><div class="ctl">Except the default ▾</div></div>
+<div class="grp">Reading</div>
+<div class="row"><div><div class="nm">Verse numbers while reading</div></div><div class="ctl">First ▾</div></div>
+<div class="row"><div><div class="nm">New sidebar translation</div></div><div class="ctl">CSB ▾</div></div>
+<div class="row"><div><div class="nm">Chapter-note links open in</div></div><div class="ctl">Sidebar ▾</div></div>
+<div class="grp">Inserting passages</div>
+<div class="row"><div class="nm">Insert as</div><div class="ctl">Callout ▾</div></div>
+<div class="small">…</div>
+</div>
+<p class="small">Option: render translations inline on desktop and as a <code>type: 'page'</code> row with a summary on phones, so the first screen shows real settings (<a href="#questions">Q5</a>). Today that is about 1.2 screens instead of 5.7.</p>
+</div>
+</div>
+
+<h3 id="copy">Copy deck</h3>
+<p class="small">Sentence case throughout. Descriptions say the outcome first. Examples are generated live from the current value where marked ⟳.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Key</th><th>Name</th><th>Description</th><th>Options</th><th>Search aliases</th></tr></thead>
+<tbody>
+<tr><td>defaultTranslation</td><td>Default translation</td><td>Used when a reference doesn't name one: inserting, lists, links and other plugins.</td><td>Configured translations, as "CSB · Christian Standard Bible"</td><td>primary, version, bible</td></tr>
+<tr><td>translationDisplay</td><td>Show translation in references</td><td>⟳ For example, "John 3:16 NLT". Applies to callout titles, inserted links and lists.</td><td>Always · Except the default · Never</td><td>version suffix, abbreviation</td></tr>
+<tr><td>(virtual) reading verse numbers</td><td>Verse numbers while reading</td><td>Chapter notes, sidebars and hover previews. Each sidebar can override this under Aa.</td><td>None · First in each paragraph · All</td><td>superscript, show numbers, hide numbers</td></tr>
+<tr><td>sidebarDefaultTranslation</td><td>New sidebar translation</td><td>Used by the first sidebar and when a link or command opens one.</td><td>Translations</td><td>sidebar, reader</td></tr>
+<tr><td>openScriptureLinksInSidebar</td><td>Chapter-note links open in</td><td>Applies to links like [[Romans 12#12]]. Cmd-click or middle-click always opens the note.</td><td>Chapter note · Sidebar</td><td>click, tap, wikilink</td></tr>
+<tr><td>scriptureListReferenceAction</td><td>List references open in</td><td>Cmd-click (Ctrl-click on Windows) always opens the note.</td><td>Chapter note · Sidebar</td><td>scriptureList, click</td></tr>
+<tr><td>insertScriptureFormat</td><td>Insert as</td><td>The starting choice in Insert. You can change it each time.</td><td>Callout · Plain text</td><td>insert, paste, quote</td></tr>
+<tr><td>calloutReferenceFormat</td><td>Callout title</td><td>⟳ Preview: James 1:16–18</td><td>Full book name · Abbreviation (Jas) · Abbreviation with period (Jas.) · Chapter and verse only</td><td>reference format, book name</td></tr>
+<tr><td>verseNumbers</td><td>Verse numbers</td><td>In inserted and copied passages, and callouts from other plugins. You can change it each time you insert.</td><td>None · All · All but the first</td><td>superscript, insert numbers</td></tr>
+<tr><td>calloutFolding</td><td>Callouts can fold</td><td>Adds + or − to new callouts.</td><td>No · Yes, start open · Yes, start closed</td><td>collapse, fold</td></tr>
+<tr><td>includeHiddenLinks</td><td>Link every verse in a range</td><td>Adds hidden links to each verse after the first so every verse note gets a backlink.</td><td>Toggle</td><td>backlinks, hidden links</td></tr>
+<tr><td>linkReferenceFormat</td><td>Link text</td><td>⟳ Preview: [[…|Jas 1:16–18]]. Also used by Convert references to wikilinks.</td><td>Same four formats</td><td>wikilink, alias</td></tr>
+<tr><td>linkingStrategy</td><td>Link to</td><td>⟳ Enabled: "Which chapter notes links point to." Disabled: "Needs two translations with chapter notes."</td><td>Default translation · Translation of the passage</td><td>link target</td></tr>
+<tr><td>linkPathFormat</td><td>Link style</td><td>⟳ Full path: [[Bible/CSB/James 5#19]]. Note name only: [[James 5#19]]. Use only if chapter note names are unique.</td><td>Full path · Note name only</td><td>basename, folder</td></tr>
+<tr><td>scriptureListReferenceFormat</td><td>Reference column</td><td>How references look in rendered lists. Your note keeps what you typed.</td><td>Four formats</td><td>scriptureList</td></tr>
+<tr><td>scriptureListReformatSource</td><td>Tidy list source</td><td>Rewrites references in the note to one style when you leave the block.</td><td>Toggle</td><td>normalize, reformat, clean up</td></tr>
+<tr><td>scriptureListSourceReferenceFormat</td><td>Book names in source</td><td>Stored references always keep a book name.</td><td>Full · Jas · Jas.</td><td>abbreviation</td></tr>
+<tr><td>scriptureListReorderSourceByBook</td><td>Sort by book order</td><td>Sorts lines in canonical order, with a blank line between testaments.</td><td>Toggle</td><td>sort, order, canonical</td></tr>
+<tr><td>Modal</td><td>Bible data file · Abbreviation · Full name · Chapter notes in this vault · Chapter notes folder</td><td>"A JSON file in this vault. Choosing one fills in the names." · "Used after references, as in John 3:16 NLT. Must be unique." · "Shown in menus." · "Turn on if this vault has a note for each chapter." · "Example: Bible/ESV"</td><td>Primary button: Add translation / Save</td><td>·</td></tr>
+<tr><td>Remove confirm</td><td>Remove CSB?</td><td>"Scripture will stop reading Data/scripture/csb.json. Your files and notes stay. NET becomes the default translation." (when applicable)</td><td>Cancel · Remove</td><td>·</td></tr>
+</tbody></table></div>
+
+<h3 id="controls">Controls and interactions</h3>
+<ul>
+<li><strong>Dropdowns</strong> for every 2–4 option enumeration. Two-option routing rows become dropdowns ("open in") so the destination is named, not implied by a toggle. Toggles stay for true on/off features.</li>
+<li><strong>Live examples.</strong> Format descriptions are recomputed with the existing pure formatters (<code>formatReferenceDisplay</code>, <code>resolveScriptureLink</code>) from a fixed sample (James 1:16–18). The four formats then teach themselves, and dropdown labels can drop their parenthetical examples.</li>
+<li><strong>Conditional rows</strong> use <code>visible</code> for tidy-source children only. Link to uses <code>disabled</code> plus an explanation rather than hiding, so people can discover the feature.</li>
+<li><strong>Translation list</strong> uses <code>type: 'list'</code> with <code>emptyState</code>, <code>addItem</code> and <code>onDelete</code>. Each row has named extra buttons ("Edit CSB", "Make CSB the default", "Remove CSB"). Reordering isn't needed because order is derived.</li>
+<li><strong>Re-rendering.</strong> Call <code>update()</code> after translation changes. 1.16.1 re-reads definitions whenever the tab opens.</li>
+<li><strong>Modal</strong>: inline field errors next to the field instead of a Notice. Enter submits. Initial focus goes to the file field. Duplicate abbreviations are caught before validation runs.</li>
+</ul>
+
+<h3 id="a11y">Accessibility and mobile</h3>
+<p class="small">Obsidian publishes no plugin accessibility guidance (see §15). These are recommendations based on WCAG 2.2, not Obsidian requirements.</p>
+<ul>
+<li>Unique accessible names for repeated row actions (WCAG 2.4.6, 4.1.2). Verify that declarative rendering names its controls. If not, set <code>aria-label</code> in <code>extraButtons</code> callbacks.</li>
+<li>Errors as text plus icon, never colour or emoji alone (1.4.1). Use the theme's error colour variable.</li>
+<li>Don't use placeholders as labels. Use "Example: …" placeholders, as core does.</li>
+<li>Confirm destructive actions, or offer Undo in the Notice (3.3.4 spirit).</li>
+<li>Mobile: one row per setting with short names (wrap at most once at 390 px). Translations on a sub-page on phones. Check that tap targets in list rows are at least 44 px, matching the Phase 4A sidebar bar.</li>
+<li>Reduced motion and focus order are inherited from native rendering. Re-test keyboard order: list buttons, Add row, then the next group.</li>
+</ul>
+
+<h3 id="local">Local overrides vs global defaults</h3>
+<ul>
+<li>Global defaults live in Settings. Per-sidebar overrides (text size, verse numbers) stay in the Aa panel, because they're reading-time adjustments (Phase 4C decision).</li>
+<li>Connect the two both ways. The Aa panel's "Use global setting" option shows the resolved value, such as "Default (First)". Add a "Sidebar settings…" item to More that opens the Scripture tab at Reading. The Reading description says that sidebars can override it.</li>
+<li>Insert modal choices remain one-off overrides. The setting row says "You can change it each time you insert."</li>
+<li>Opening a tab programmatically (<code>app.setting.openTabById</code>) isn't public API. Excalidraw wraps such calls defensively (<a href="https://github.com/zsviczian/obsidian-excalidraw-plugin/blob/master/src/core/settings/settingsNavigation.ts">settingsNavigation.ts</a>). Do the same, and fall back to a Notice telling the user where to go.</li>
+</ul>
+
+<h3 id="onboarding">Onboarding</h3>
+<ul>
+<li>With no translations, show only the Translations group with an empty state: "Add a Bible JSON file to start. Learn about the format ↗". Hide other groups with <code>visible: () =&gt; hasTranslations</code>, since they have no effect yet (f04 shows all of them today).</li>
+<li>The first Add sets both defaults, as today. Its success Notice adds "Open the sidebar to read it", or points to the Ribbon.</li>
+<li>The settings-migration Notice ("Please verify translations…") should only fire for real data migrations, not for the virtual-control change.</li>
+</ul>
+
+<h3 id="missing">Missing options, only where justified</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Candidate</th><th>Use case and evidence</th><th>Recommendation</th></tr></thead>
+<tbody>
+<tr><td>Passage previews on hover</td><td>Always on. It bypasses Page preview's own modifier requirement (<code>scripture-hover.ts:40</code>). A reader who set Page preview to need Cmd can't stop popups over chapter links.</td><td><strong>Add</strong> in Reading: "Passage previews on hover": On / Off. Later, "Follow Page preview". Default On.</td></tr>
+<tr><td>Hover translation</td><td>Uses the most recent sidebar's translation. That can surprise readers, but it matches the sidebar-centric model.</td><td>Don't add. Document it.</td></tr>
+<tr><td>Per-translation "Show in menus"</td><td>No evidence of need.</td><td>Don't add.</td></tr>
+<tr><td>Export/import settings</td><td>data.json is already portable.</td><td>Don't add.</td></tr>
+<tr><td>Reset to defaults</td><td>Small surface. Each dropdown shows its default in the options.</td><td>Don't add. Maybe a "(default)" suffix on option labels.</td></tr>
+<tr><td>List copy verse numbers</td><td>Hard-coded today.</td><td>No new option. Use the merged <code>verseNumbers</code>.</td></tr>
+</tbody></table></div>
+
+<!-- 8 -->
+<h2 id="version">8. Obsidian 1.12 target vs published minimum</h2>
+<ul>
+<li><strong>Today.</strong> <code>manifest.json</code> and every <code>versions.json</code> entry say 1.9.0. AGENTS.md says to target 1.12 and not test older versions. So the published minimum already promises compatibility that isn't verified.</li>
+<li><strong>The settings API forces a decision.</strong> Declarative settings require 1.13.0 (public July 30, 2026 with 1.13.4). Definition <code>id</code> arrived in 1.14.0. In 1.16.1, definitions are re-read each time the tab opens (<a href="https://github.com/obsidianmd/obsidian-api/blob/master/CHANGELOG.md">API changelog</a>). The official migration guide offers Path A (minAppVersion ≥ 1.13.0, delete <code>display()</code>) and Path B (keep both). It says "Prefer Path A whenever you can" (<a href="https://docs.obsidian.md/plugins/guides/migrate-declarative-settings">guide</a>).</li>
+<li><strong>Recommendation.</strong> Path A, with <code>minAppVersion</code> 1.14.0 (stable ids for search and deep links). Test on 1.15.1 and 1.16.x, desktop and mobile. Update AGENTS.md's target line to match (coordinator).</li>
+<li><strong>Alternative.</strong> Keep a 1.12 floor with Path B: one schema rendered natively on 1.13+ and by a small fallback renderer on older versions (Excalidraw's adapter pattern). Cost: double testing. Tasks' code warns "BOTH implementations must be updated".</li>
+<li><strong>Tooling.</strong> With minAppVersion raised, <code>eslint-plugin-obsidianmd</code>'s <code>no-unsupported-api</code> and <code>settings-tab/*</code> rules start guarding this work. Check the installed <code>^0.3.0</code> for those rules before relying on them.</li>
+</ul>
+
+<!-- 9 -->
+<h2 id="migration">9. Saved keys and migration decisions</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Change</th><th>Storage</th><th>Migration</th><th>Risk</th></tr></thead>
+<tbody>
+<tr><td>Reading verse numbers (one control)</td><td>Both keys unchanged. Virtual key mapped in <code>getControlValue</code>/<code>setControlValue</code>: none ↔ visible false; first/all ↔ visible true + mode.</td><td>None. When hidden, the last mode is preserved (setting None leaves the mode alone).</td><td>Low</td></tr>
+<tr><td>Inserted verse numbers (merge)</td><td><code>verseNumbers</code> becomes canonical for modal default, sidebar copy, list copy and API. <code>includeVerseNumbersOnInsert</code> stays on disk, written through as <code>verseNumbers !== 'exclude'</code>.</td><td>One-time, flagged by a new <code>settingsVersion: 2</code> marker. If <code>includeVerseNumbersOnInsert === true</code> and <code>verseNumbers === 'exclude'</code>, set <code>verseNumbers = 'include'</code>. Otherwise keep <code>verseNumbers</code>. Luke's current data needs no change.</td><td>Medium. The API default and list copy output change for some users (<a href="#questions">Q2</a>).</td></tr>
+<tr><td><code>linkingStrategy</code></td><td>Unchanged.</td><td>Remove the downgrade in <code>saveSettings</code>. Readers already use the effective value.</td><td>Low. Add a test that the stored choice survives the note count dropping to one and back.</td></tr>
+<tr><td><code>openScriptureLinksInSidebar</code> as a dropdown</td><td>Boolean unchanged. Control maps "sidebar" ↔ true.</td><td>None.</td><td>Low</td></tr>
+<tr><td><code>lastSidebarState</code></td><td>Move to <code>app.saveLocalStorage('scripture-last-sidebar')</code>.</td><td>Read the data.json key when local is empty. Stop writing it. Keep the key in the type and leave it on disk, since it isn't a preference.</td><td>Low. Other devices start from their own last state.</td></tr>
+<tr><td>Style Settings titles</td><td>Ids unchanged.</td><td>None.</td><td>None</td></tr>
+<tr><td>Tab icon</td><td><code>icon = 'book-open-text'</code> (1.11+)</td><td>None.</td><td>None</td></tr>
+</tbody></table></div>
+<p class="small">No key is renamed or deleted, which meets AGENTS.md's compatibility contract. Command IDs, callout Markdown, <code>scriptureList</code> syntax, URIs and API signatures are untouched. Only <code>getScriptureCallout</code>'s default verse numbering can change, and only through the migration above.</p>
+
+<!-- 10 -->
+<h2 id="alternatives">10. Alternatives considered</h2>
+<div class="cols">
+<div class="card"><strong>A · Polish the imperative tab.</strong> Fix copy, headings and a11y in <code>display()</code>. Cheapest, but it stays unsearchable and the eslint <code>prefer-setting-definitions</code> rule warns. Rejected as the end state. Its fixes are folded into the declarative work.</div>
+<div class="card"><strong>B · Format-centric grouping.</strong> One "Reference style" group with all five format choices side by side. Good for comparison, but it separates choices from the task where people meet them. Rejected. Shared vocabulary and live previews give most of the benefit.</div>
+<div class="card"><strong>C · Linter-style sub-pages per area.</strong> Scales to hundreds of options (<a href="https://github.com/platers/obsidian-linter/blob/master/src/ui/settings.ts">Linter settings.ts</a>). Scripture has about 20, so pages would hide more than they help. Only translations get a page, and only on phones.</div>
+<div class="card"><strong>D · First-run setup modal.</strong> Guided add-translation flow. Heavier to maintain, and Obsidian has no first-run convention. The empty state does the same job. Reconsider if new users report trouble.</div>
+</div>
+
+<!-- 11 -->
+<h2 id="docs">11. Documentation strategy</h2>
+<ul>
+<li><strong>README "Settings" section in tab order</strong>, using the same headings and names, with each option's default. This is Templater's pattern (<a href="https://silentvoid13.github.io/Templater/settings.html">settings.html</a>). Avoid its casing drift by generating the table from the definitions in a test (snapshot), so names can't diverge.</li>
+<li>Keep the JSON format, link consolidation and list syntax as linked README anchors. Add "Learn more" extra buttons (book icon, with a tooltip) only on Translations, Link style and Tidy list source, following Tasks' <code>withDocs()</code> (<a href="https://github.com/obsidian-tasks-group/obsidian-tasks/blob/main/src/Config/SettingsTab.ts">SettingsTab.ts</a>). Linter's equivalent button has no tooltip; avoid that.</li>
+<li>Document conditional rows ("Book names in source appears when Tidy list source is on") and the local Aa overrides.</li>
+<li>Add a "Moved settings" note to the release notes mapping old names to new ones. Old labels become search <code>aliases</code> for one or two releases, so muscle memory still finds them.</li>
+<li>Regenerate README screenshots from the development vault with the same capture script, in light and dark.</li>
+</ul>
+
+<!-- 12 -->
+<h2 id="plan">12. Phased implementation plan</h2>
+<ol>
+<li><strong>5A · Characterize and model (pure).</strong> Characterization tests for today's behaviour: API verse numbers, modal default, sidebar copy, list copy, linking downgrade, default reassignment on remove. Add <code>settings-definitions.ts</code>: a pure function from settings to definitions, plus the virtual-key mappers and sample-preview formatters. Migration v2 with tests.</li>
+<li><strong>5B · Declarative tab (Path A).</strong> Raise <code>minAppVersion</code> to 1.14.0 and add the versions.json entry. Implement <code>getSettingDefinitions</code> and <code>getControlValue</code>/<code>setControlValue</code> on the tab, remove <code>display()</code>, set the tab icon. Remove the <code>linkingStrategy</code> downgrade. Unify verse numbers across modal, sidebar copy and list copy.</li>
+<li><strong>5C · Translations.</strong> Native list with chips, named buttons, remove confirmation, make-default action, empty state and Check files. Modal copy, inline validation and suggestion marking. Phone sub-page if Q5 is approved.</li>
+<li><strong>5D · Connections.</strong> "Sidebar settings…" in More. Aa panel shows the resolved default. Hover-preview toggle (if approved). <code>lastSidebarState</code> to local storage.</li>
+<li><strong>5E · Style Settings copy.</strong> Sentence-case titles, plain descriptions, a theme-variable default font. Ids untouched.</li>
+<li><strong>5F · Docs and release.</strong> README settings reference (snapshot-tested), screenshots, "Moved settings" notes, ROADMAP handoff (coordinator).</li>
+</ol>
+<p class="small">5A and 5E are independent. 5B depends on 5A. 5C and 5D depend on 5B.</p>
+
+<!-- 13 -->
+<h2 id="acceptance">13. Acceptance checks</h2>
+<ul>
+<li><code>npm run check</code> passes. New tests cover migration v2 idempotence, virtual-key round trips, the stored <code>linkingStrategy</code> surviving, and a definitions snapshot.</li>
+<li>Obsidian settings search finds "verse numbers", "basename", "abbreviation", "sidebar", "fold", "sort" and "hover", landing on the right row (1.15.1 and 1.16.x).</li>
+<li>A test vault upgraded from 0.12.0 data keeps every visible choice. data.json diff shows only the <code>settingsVersion</code> marker and the write-through key.</li>
+<li>Insert modal, sidebar Copy callout/text, list Copy callout and <code>getScriptureCallout()</code> produce the same verse numbering for the same setting.</li>
+<li>Removing a translation asks first, names the new default, and doesn't fire on a stray click.</li>
+<li>No outdented free paragraphs. No lowercase headings. No top-level "Scripture" heading. eslint <code>settings-tab/*</code> rules clean.</li>
+<li>Every control and row action has a unique accessible name (checked with the accessibility tree). Keyboard order runs top to bottom.</li>
+<li>Emulated phone: first screen shows a real setting. Total tab height at least 50% below the current 4,491 px. Physical iOS and Android pass before release.</li>
+<li>Light and dark, Minimal and default theme: errors and destructive buttons stay legible.</li>
+<li>Sidebar scrolling no longer rewrites data.json (check mtime while scrolling).</li>
+</ul>
+
+<!-- 14 -->
+<h2 id="questions">14. Open questions</h2>
+<p class="callout prop"><strong>All six were resolved in revision 2.</strong> Q1: 1.15.1 floor, Path A. Q2: API follows the setting. Q3: list copy follows the setting. Q4: local seed state. Q5: sub-page everywhere, revisit after phone testing. Q6: hover setting added. See <a href="#decisions">§0</a>. The original questions are kept below for the record.</p>
+<ol>
+<li><strong>Q1 · Minimum version.</strong> Raise to 1.14.0 and drop <code>display()</code> (recommended), or hold a 1.12 floor with dual rendering?</li>
+<li><strong>Q2 · API verse numbers.</strong> Should other plugins' callouts (sermon skill, Ditto, Study Highlights) follow the same "Verse numbers" choice as interactive inserts? If not, keep a separate "Callouts from other plugins" row in an Advanced group.</li>
+<li><strong>Q3 · List copy.</strong> Today it always numbers multi-verse passages. Is that deliberate for sermon prep, or should it follow the setting?</li>
+<li><strong>Q4 · Sidebar seed state.</strong> Should a new sidebar on your phone start where your Mac's sidebar last was (current, synced) or where the phone last was (proposed, local)?</li>
+<li><strong>Q5 · Phone translations page.</strong> Inline list everywhere, or a sub-page on phones only?</li>
+<li><strong>Q6 · Hover previews.</strong> Add the On/Off setting now, or wait for a complaint?</li>
+</ol>
+
+<!-- 15 -->
+<h2 id="research">15. Research and citations</h2>
+<h3>Official Obsidian guidance</h3>
+<p class="small">Hard rules are marked <span class="badge b-warn">rule</span>. Everything else is a recommendation. Quotes are under 15 words.</p>
+<ul>
+<li><a href="https://docs.obsidian.md/Plugins/User+interface/Settings">Settings (developer docs)</a>: declarative definitions ("Requires Obsidian 1.13.0+"), groups, lists, pages, <code>visible</code>/<code>disabled</code>/<code>validate</code>, control types, custom storage. Style guide: sentence case, "No top-level heading", "Save on change, not on submit", "Keep descriptions short", "Use sub-pages sparingly", "Keep getSettingDefinitions() cheap". Imperative pages "aren't indexed for global settings search".</li>
+<li><a href="https://docs.obsidian.md/plugins/guides/migrate-declarative-settings">Migrate to declarative settings</a>: Path A vs Path B; "Prefer Path A whenever you can."</li>
+<li><a href="https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines">Plugin guidelines, UI text</a>: "Only use headings under settings if you have more than one section." Avoid "settings" in headings; use <code>setHeading</code>; sentence case. Guidelines are recommendations, but Obsidian "may still require you to address" violations.</li>
+<li><span class="badge b-warn">rule</span> <a href="https://github.com/obsidianmd/eslint-plugin">eslint-plugin-obsidianmd</a>: <code>settings-tab/no-problematic-settings-headings</code>, <code>no-manual-html-headings</code>, <code>prefer-setting-definitions</code>, <code>require-display</code> (minAppVersion &lt; 1.13), <code>no-deprecated-display</code>, <code>no-unsupported-api</code> (error). <code>ui/sentence-case</code> is off by default. These warn or error in the recommended config. Submission enforcement couldn't be confirmed.</li>
+<li><a href="https://github.com/obsidianmd/obsidian-api/blob/master/CHANGELOG.md">obsidian-api changelog</a>: 1.11.0 <code>SettingGroup</code>, <code>SettingTab#icon</code>. 1.13.0 declarative settings and search. 1.14.0 definition <code>id</code>. 1.16.1 definitions re-read on open. 1.16.0 mobile settings render in their own document, so use <code>el.doc</code>/<code>el.win</code>.</li>
+<li><a href="https://docs.obsidian.md/Plugins/Getting+started/Mobile+development">Mobile development</a>: <code>isDesktopOnly</code>, <code>Platform</code>, <code>app.emulateMobile</code>. No touch-target guidance.</li>
+<li><a href="https://docs.obsidian.md/plugins/guides/secret-storage">Secret storage</a>: not needed (Scripture stores no secrets). Cited for completeness.</li>
+<li>Not available: the <a href="https://docs.obsidian.md/Plugins/Releasing/Submission+requirements+for+plugins">submission requirements page</a> returned "does not exist". No accessibility page for plugins exists in the docs that were read.</li>
+</ul>
+<h3>Real plugins</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Plugin</th><th>Evidence</th><th>Adapt</th><th>Avoid</th></tr></thead>
+<tbody>
+<tr><td>Tasks</td><td><a href="https://github.com/obsidian-tasks-group/obsidian-tasks/blob/main/src/Config/SettingsTab.ts">SettingsTab.ts</a> · <a href="https://github.com/obsidian-tasks-group/obsidian-tasks/blob/main/src/Config/PresetsSettingsUI.ts">PresetsSettingsUI.ts</a> · <a href="https://publish.obsidian.md/tasks/Getting+Started/Global+Filter">Global filter docs</a></td><td><code>withDocs()</code> book button with tooltip. Scroll-preserving rebuild. Search aliases on list headings ("List headings are not searchable"). Value previews in list rows. Confirmation before risky toggles.</td><td>Dual implementations kept in sync. Hard-coded doc anchors that can break.</td></tr>
+<tr><td>Templater</td><td><a href="https://github.com/SilentVoid13/Templater/blob/master/src/settings/Settings.ts">Settings.ts</a> · <a href="https://silentvoid13.github.io/Templater/settings.html">settings docs</a></td><td>Docs mirror tab order and state visibility rules. Device-only settings labelled "stored on this device only". <code>rerenderKeys</code> to <code>update()</code> on dependent toggles.</td><td>Casing drift between docs and UI. <code>searchable: false</code> rows vanish from search.</td></tr>
+<tr><td>Linter</td><td><a href="https://github.com/platers/obsidian-linter/blob/master/src/ui/settings.ts">settings.ts</a> · <a href="https://platers.github.io/obsidian-linter/">docs</a></td><td>Rule aliases as search aliases. Options shown only when the rule is on. Docs tables with a default column.</td><td>Unlabeled icon button. A 38k-character single docs page.</td></tr>
+<tr><td>Excalidraw</td><td><a href="https://github.com/zsviczian/obsidian-excalidraw-plugin/blob/master/src/core/settings/DeclarativeSettingsAdapter.ts">DeclarativeSettingsAdapter.ts</a> · <a href="https://github.com/zsviczian/obsidian-excalidraw-plugin/blob/master/src/core/settings/settingsNavigation.ts">settingsNavigation.ts</a></td><td>One canonical spec adapted to native definitions plus a legacy adapter (Path B done well). Guarded deep links.</td><td>"Tons of settings" users must hunt for. Docs in an external wiki. Relies on unpublished navigation API.</td></tr>
+</tbody></table></div>
+<p class="small">Line anchors weren't available from GitHub's rendered views; function names are given instead. GitHub code search needs sign-in, so the four repos above are the confirmed users of the declarative API.</p>
+
+<h3>Source references in this repository</h3>
+<p class="small"><code>src/settings.ts</code> (tab), <code>src/types.ts:78-128</code> (keys, defaults), <code>src/settings-migrations.ts</code>, <code>src/translation-modal.ts</code>, <code>src/translation-settings.ts:21-27</code> (default reassignment), <code>src/main.ts:347-362</code> (save, downgrade), <code>src/main.ts:435-441</code> (sidebar persistence), <code>src/callout-formatter.ts:135-150</code> (verse prefix), <code>src/sidebar-copy.ts:30</code>, <code>src/scripture-list-clipboard.ts:71-79</code>, <code>src/scripture-api.ts:45-62</code>, <code>src/scripture-hover.ts:24-70</code>, <code>src/sidebar-preferences.ts</code>, <code>styles.css</code> <code>@settings</code> block.</p>
+</main>
+</div>
+</body>
+</html>

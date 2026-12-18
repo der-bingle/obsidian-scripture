@@ -19,7 +19,7 @@ This roadmap tracks planned work and decisions. [Technical debt](TECHNICAL-DEBT.
 | 4D · Selection and copying | Complete | Native selection drives the toolbar. Clipboard output matches existing passage, callout and link formatting. |
 | 4E · Add to list | Complete | Add inserts the selected reference or leaves the cursor ready for verse input in the intended editable list. Completed entries format and sort normally. |
 | [4F · Combined review](thread://01a283e1-08ad-7ea0-b2bc-f3a5d83e5774) | Desktop verified | Review fixes passed automated checks and live development-vault tests. Physical mobile checks remain. |
-| 5 · Settings redesign | Planned | Reorganize the settings page around user tasks, consolidate translation rules and preserve saved preferences. |
+| [5 · Settings redesign](thread://01a285ae-c176-7521-9e66-c297c3e3d4cb) | Planning | Audit all settings against live screenshots, research Obsidian guidance and other plugins, and propose labels, controls and task-based groups while preserving saved preferences. |
 | 6 · Search and comparison | Explore | Validate search and translation comparison workflows before choosing an implementation. |
 
 The [maintenance log](MAINTENANCE.md) records the post-review changes and verification. Check physical mobile behavior before release. The settings redesign is the next dedicated project.
