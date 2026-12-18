@@ -7978,6 +7978,32 @@
       "community": 6,
       "norm_label": "maintenance.md verification record",
       "id": "technical_debt_maintenance_md"
+    },
+    {
+      "label": "GitHub CLI release dispatch (gh workflow run manual-release.yaml on master)",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": "L80",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "community": 21,
+      "norm_label": "github cli release dispatch (gh workflow run manual-release.yaml on master)",
+      "id": "agents_github_cli_release"
+    },
+    {
+      "label": "Watch the release, fast-forward master and verify published assets",
+      "file_type": "concept",
+      "source_file": "AGENTS.md",
+      "source_location": "L81",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "community": 21,
+      "norm_label": "watch the release, fast-forward master and verify published assets",
+      "id": "agents_verify_release_assets"
     }
   ],
   "links": [
@@ -26134,6 +26160,46 @@
       "weight": 1.0,
       "source": "technical_debt_release_workflow",
       "target": "technical_debt_manual_version_bump_policy"
+    },
+    {
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L80",
+      "weight": 1.0,
+      "source": "agents_release_and_repository_hygiene",
+      "target": "agents_github_cli_release"
+    },
+    {
+      "relation": "requires",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L80",
+      "weight": 1.0,
+      "source": "agents_github_cli_release",
+      "target": "agents_git_authorization_rule"
+    },
+    {
+      "relation": "precedes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L82",
+      "weight": 1.0,
+      "source": "agents_verify_release_assets",
+      "target": "agents_brat_deployment_update"
+    },
+    {
+      "relation": "precedes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L81",
+      "weight": 1.0,
+      "source": "agents_github_cli_release",
+      "target": "agents_verify_release_assets"
     }
   ],
   "hyperedges": [
@@ -26186,5 +26252,5 @@
       "source_file": "AGENTS.md"
     }
   ],
-  "built_at_commit": "9cb38a340905110bc7ee17f2426be513fed7dfb3"
+  "built_at_commit": "13535ae155c79038c2a95d0cd745eaa6641a6172"
 }
