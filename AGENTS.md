@@ -77,6 +77,8 @@ For architecture reviews and refactors, start with steps 1 and 2. Continue throu
 - Production builds must not contain inline source maps.
 - Keep `package.json`, `package-lock.json`, `manifest.json`, and `versions.json` version metadata consistent.
 - When the user has authorized committing changes that materially affect code or architecture documentation, commit the source changes first, then run `graphify update .` against that committed state. Validate the generated artifacts and commit the durable Graphify output in an immediately following `Update generated Graphify map` commit. Push both commits before creating a release. The post-commit hook covers code-only AST refreshes; run the update manually when documentation changes require semantic extraction.
+- Always start authorized releases with GitHub CLI, even when a GitHub connector is available. From the repository root, run `gh workflow run manual-release.yaml --ref master -f version=<version> -f prerelease=false`. Replace `<version>` with the unprefixed version, set `prerelease=true` for prereleases, and supply `-f release_notes="..."` for custom notes.
+- Let the workflow create the version commit, tag and release. Watch it with `gh run watch <run-id> --exit-status`, then fetch, fast-forward local `master` and verify the published assets.
 - After a stable GitHub release succeeds and its assets are verified, update the BRAT-managed Scripture deployment in the main vault:
 
   ```sh
