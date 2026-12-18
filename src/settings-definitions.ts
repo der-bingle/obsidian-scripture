@@ -1,6 +1,7 @@
 import type { SettingControl, SettingDefinitionItem, SettingDefinitionPage } from 'obsidian';
 import { formatReferenceDisplay } from './reference-format';
 import { resolveScriptureLink } from './scripture-link';
+import { listSourceFormat } from './scripture-list-normalization';
 import { getNoteEnabledTranslations } from './bible-note-utils';
 import { orderTranslations } from './translation-order';
 import type { BibleTranslation, BibleVerse, ReferenceFormat, ScriptureSettings } from './types';
@@ -50,14 +51,17 @@ const dropdown = (key: keyof ScriptureSettings, options: Record<string, string>)
 const toggle = (key: keyof ScriptureSettings): SettingControl => ({ type: 'toggle', key });
 
 // Takes the settings, returns the sample passage as shown with the given format
-const previewReference = (settings: ScriptureSettings, format: ReferenceFormat): string =>
-	formatReferenceDisplay(
-		sampleVerses,
-		settings.defaultTranslation,
-		settings.defaultTranslation,
-		settings.translationDisplay,
-		format,
-	);
+const previewReference = (settings: ScriptureSettings, format: ReferenceFormat, translation = settings.defaultTranslation): string =>
+	formatReferenceDisplay(sampleVerses, translation, settings.defaultTranslation, settings.translationDisplay, format);
+
+// Show both cases so Always and Except the default visibly differ.
+const previewSuffix = (settings: ScriptureSettings, translations: BibleTranslation[]): string => {
+	const other = translations.find(t => t.name !== settings.defaultTranslation)?.name
+		?? (settings.defaultTranslation === 'NLT' ? 'CSB' : 'NLT');
+	const primary = previewReference(settings, 'standard-abbrev');
+	const alternate = previewReference(settings, 'standard-abbrev', other);
+	return primary === alternate ? `Example: ${primary}` : `Examples: ${primary} and ${alternate}`;
+};
 
 // Takes the settings, returns the sample wikilink, or null when no translation has chapter notes
 const previewWikilink = (settings: ScriptureSettings): string | null => {
@@ -147,7 +151,6 @@ export const buildSettingDefinitions = (settings: ScriptureSettings, context: Se
 	const allFormats = pick(referenceFormatLabels, ['full-name', 'standard-abbrev', 'english-abbrev', 'chapter-verse']);
 	const bookFormats = pick(referenceFormatLabels, ['full-name', 'standard-abbrev', 'english-abbrev']);
 	const noteTranslations = getNoteEnabledTranslations(settings);
-	const exampleTranslation = ordered.find(translation => translation.name !== settings.defaultTranslation)?.name ?? 'NLT';
 	const canChooseLinkTarget = noteTranslations.length >= 2;
 	const wikilink = previewWikilink(settings);
 	const linkPreview = wikilink ? `${wikilink}.` : `${previewReference(settings, settings.linkTextFormat)}. Links need a translation with chapter notes.`;
@@ -167,13 +170,7 @@ export const buildSettingDefinitions = (settings: ScriptureSettings, context: Se
 				buildTranslationsPage(settings, context),
 				{
 					name: 'Translation in references',
-					desc: `Callout titles, links and lists. Example: ${formatReferenceDisplay(
-						sampleVerses,
-						exampleTranslation,
-						settings.defaultTranslation,
-						settings.translationDisplay,
-						'standard-abbrev',
-					)}`,
+					desc: `Callout titles, links and lists. ${previewSuffix(settings, ordered)}`,
 					aliases: ['translation suffix', 'version suffix'],
 					control: dropdown('translationDisplay', {
 						always: 'Always',
@@ -197,7 +194,7 @@ export const buildSettingDefinitions = (settings: ScriptureSettings, context: Se
 				{
 					name: 'Reading verse numbers',
 					id: 'readingVerseNumbers',
-					desc: 'Also used in chapter notes and hover previews. Each sidebar can override this under Aa.',
+					desc: 'Also used in chapter notes and hover previews. Each sidebar can override this in Reading preferences.',
 					aliases: ['show verse numbers', 'hide verse numbers', 'reading verse numbers'],
 					control: dropdown('readingVerseNumbers', { none: 'None', first: 'First in each paragraph', all: 'All' }),
 				},
@@ -293,7 +290,7 @@ export const buildSettingDefinitions = (settings: ScriptureSettings, context: Se
 			items: [
 				{
 					name: 'Reference column',
-					desc: 'How references look in rendered lists. Your note keeps what you typed.',
+					desc: `Only affects the rendered list. Preview: ${previewReference(settings, settings.listReferenceFormat)}`,
 					aliases: ['scriptureList'],
 					control: dropdown('listReferenceFormat', allFormats),
 				},
@@ -310,7 +307,7 @@ export const buildSettingDefinitions = (settings: ScriptureSettings, context: Se
 				},
 				{
 					name: 'Source book names',
-					desc: 'Stored references always keep a book name.',
+					desc: `Stored references always keep a book name. Preview: ${formatReferenceDisplay(sampleVerses, '', '', 'never', listSourceFormat(settings))}`,
 					control: dropdown('listSourceReferenceFormat', bookFormats),
 					visible: () => hasTranslations && settings.listSourceFormatting,
 				},

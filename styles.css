@@ -4,136 +4,26 @@ name: Scripture
 id: scripture-plugin
 settings:
     -
-        id: bible-display-heading
-        title: Chapter notes
-        type: heading
-        level: 2
-    -
-        id: bible-gutter-width
-        title: Verse number margin width
-        description: Width of the verse number margin in chapter notes
-        type: variable-number-slider
-        default: 1.75
-        min: 1
-        max: 3
-        step: 0.25
-        format: em
-    -
-        id: bible-verse-font-size
-        title: Verse number size
-        description: Size of verse numbers relative to text
-        type: variable-number-slider
-        default: 0.5
-        min: 0.3
-        max: 0.8
-        step: 0.05
-        format: em
-    -
-        id: bible-verse-color
-        title: Verse number color
-        description: Theme color for verse numbers
-        type: variable-select
-        default: var(--color-red)
-        options:
-            -
-                label: Red
-                value: var(--color-red)
-            -
-                label: Orange
-                value: var(--color-orange)
-            -
-                label: Yellow
-                value: var(--color-yellow)
-            -
-                label: Green
-                value: var(--color-green)
-            -
-                label: Cyan
-                value: var(--color-cyan)
-            -
-                label: Blue
-                value: var(--color-blue)
-            -
-                label: Purple
-                value: var(--color-purple)
-            -
-                label: Pink
-                value: var(--color-pink)
-    -
-        id: bible-verse-top-offset
-        title: Verse number vertical position
-        description: Fine-tune the vertical position of verse numbers
-        type: variable-number-slider
-        default: 0.15
-        min: 0
-        max: 0.5
-        step: 0.05
-        format: em
-    -
-        id: bible-heading-indent
-        title: Heading left alignment
-        description: Left padding for headings to align with text
-        type: variable-number-slider
-        default: 0.875
-        min: 0.5
-        max: 1.5
-        step: 0.125
-        format: em
-    -
-        id: typography-heading
-        title: Chapter note typography
-        type: heading
-        level: 3
-    -
-        id: bible-chapter-heading-font
-        title: Chapter heading font family
-        description: Font family for introductory chapter notes, mainly Psalms
-        type: variable-text
-        default: "Equity Caps A"
-        quotes: true
-    -
-        id: bible-chapter-heading-size
-        title: Chapter heading size
-        description: Font size for chapter headings in chapter notes
-        type: variable-number-slider
-        default: 0.75
-        min: 0.5
-        max: 1.2
-        step: 0.05
-        format: em
-    -
-        id: bible-text-justify
-        title: Justify text
-        description: Justify Bible text in chapter notes (the sidebar has its own alignment setting)
-        type: class-toggle
-        default: true
-    -
         id: scripture-sidebar-heading
-        title: Scripture sidebar
+        title: Sidebar
+        type: heading
+        level: 1
+        collapsed: true
+    -
+        id: scripture-sidebar-reading-heading
+        title: Passage text
         type: heading
         level: 2
-    -
-        id: scripture-sidebar-reference-font
-        title: Passage input font family
-        description: Font family for the chapter title and reference input
-        type: variable-text
-        default: var(--h3-font, var(--font-text))
-    -
-        id: scripture-sidebar-reference-size
-        title: Passage input font size
-        description: CSS font size for the chapter title and reference input
-        type: variable-text
-        default: var(--h3-size)
     -
         id: scripture-sidebar-text-font
-        title: Scripture text font family
-        description: Font family for Scripture text in the sidebar
+        title: Text font
+        description: The sidebar and hover previews use this font. Enter a font name or a list of fonts separated by commas.
         type: variable-text
         default: var(--font-text)
     -
         id: scripture-sidebar-text-size
-        title: Scripture text font size
-        description: Font size for Scripture text in the sidebar
+        title: Base text size
+        description: Set the starting size for all sidebars. Reading preferences scale each sidebar from this size.
         type: variable-number-slider
         default: 1
         min: 0.75
@@ -142,20 +32,14 @@ settings:
         format: em
     -
         id: scripture-sidebar-line-height
-        title: Scripture text line height
-        description: CSS line height for Scripture text in the sidebar
+        title: Line height
+        description: Enter a multiplier like 1.5 for the sidebar and hover previews.
         type: variable-text
         default: var(--line-height-normal)
     -
-        id: scripture-sidebar-content-width
-        title: Scripture text maximum width
-        description: Maximum prose line length; ch units scale with the selected font and size
-        type: variable-text
-        default: 65ch
-    -
         id: scripture-sidebar-text-alignment
-        title: Scripture text alignment
-        description: Align prose text to the left or justify it; poetry remains left-aligned
+        title: Text alignment
+        description: Applies to prose. Poetry stays left-aligned.
         type: class-select
         allowEmpty: false
         default: scripture-sidebar-text-left
@@ -167,9 +51,20 @@ settings:
                 label: Justified
                 value: scripture-sidebar-text-justified
     -
+        id: scripture-sidebar-spacing-heading
+        title: Reading layout
+        type: heading
+        level: 2
+    -
+        id: scripture-sidebar-content-width
+        title: Maximum line width
+        description: Use a value like 55ch to keep lines readable in a wide sidebar.
+        type: variable-text
+        default: 65ch
+    -
         id: scripture-sidebar-reading-padding
-        title: Reading area padding
-        description: Padding around Scripture text in the sidebar
+        title: Reading margins
+        description: Space around the passage. Side margins shrink in narrow panes.
         type: variable-number-slider
         default: 1
         min: 0
@@ -177,9 +72,19 @@ settings:
         step: 0.125
         format: rem
     -
+        id: scripture-sidebar-gutter-width
+        title: Verse number margin
+        description: Space beside the text for verse numbers. Hiding the numbers frees this space.
+        type: variable-number-slider
+        default: 1.5
+        min: 1
+        max: 4
+        step: 0.25
+        format: em
+    -
         id: scripture-sidebar-paragraph-spacing
         title: Paragraph spacing
-        description: Space after prose paragraphs and poetry blocks
+        description: Space after each paragraph or stanza.
         type: variable-number-slider
         default: 1
         min: 0
@@ -188,55 +93,64 @@ settings:
         format: em
     -
         id: scripture-sidebar-poetry-indent
-        title: Poetry indentation
-        description: Additional indentation for poetry blocks
+        title: Poetry indent
+        description: Extra space to the left of each stanza.
         type: variable-number-slider
-        default: 1
+        default: 0
         min: 0
         max: 4
         step: 0.125
         format: em
     -
-        id: scripture-sidebar-gutter-width
-        title: Verse number gutter width
-        description: Width of the verse number gutter in the sidebar
-        type: variable-number-slider
-        default: 1.75
-        min: 1
-        max: 4
-        step: 0.25
-        format: em
+        id: scripture-sidebar-title-heading
+        title: Passage heading
+        type: heading
+        level: 2
+    -
+        id: scripture-sidebar-reference-font
+        title: Heading font
+        description: The reference and translation share this font.
+        type: variable-text
+        default: var(--h3-font, var(--font-text))
+    -
+        id: scripture-sidebar-reference-size
+        title: Heading size
+        description: Enter a size like 1.2em or 20px. The heading can shrink to fit a narrow sidebar.
+        type: variable-text
+        default: var(--h3-size)
+    -
+        id: scripture-sidebar-heading-alignment
+        title: Heading alignment
+        description: Center the passage heading or align it with the left edge of the text.
+        type: class-select
+        allowEmpty: false
+        default: scripture-sidebar-heading-center
+        options:
+            -
+                label: Center
+                value: scripture-sidebar-heading-center
+            -
+                label: Left
+                value: scripture-sidebar-heading-left
     -
         id: scripture-list-heading
         title: Scripture lists
         type: heading
+        level: 1
+        collapsed: true
+    -
+        id: scripture-list-references-heading
+        title: Reference column
+        type: heading
         level: 2
     -
         id: scripture-list-reference-font
-        title: Reference column font family
-        description: Font family for Scripture reference column
+        title: Reference font
         type: variable-text
         default: inherit
     -
         id: scripture-list-reference-size
-        title: Reference column font size
-        description: Font size for Scripture reference column
-        type: variable-number-slider
-        default: 1
-        min: 0.75
-        max: 1.5
-        step: 0.05
-        format: em
-    -
-        id: scripture-list-text-font
-        title: Text column font family
-        description: Font family for Scripture text column
-        type: variable-text
-        default: inherit
-    -
-        id: scripture-list-text-size
-        title: Text column font size
-        description: Font size for Scripture text column
+        title: Reference size
         type: variable-number-slider
         default: 1
         min: 0.75
@@ -246,13 +160,38 @@ settings:
     -
         id: scripture-list-reference-uppercase
         title: Uppercase references
-        description: Display Scripture references in all caps
+        description: Show book names in capitals without changing the list source.
         type: class-toggle
         default: false
     -
+        id: scripture-list-passages-heading
+        title: Passage column
+        type: heading
+        level: 2
+    -
+        id: scripture-list-text-font
+        title: Passage font
+        type: variable-text
+        default: inherit
+    -
+        id: scripture-list-text-size
+        title: Passage size
+        type: variable-number-slider
+        default: 1
+        min: 0.75
+        max: 1.5
+        step: 0.05
+        format: em
+    -
+        id: scripture-list-highlights-heading
+        title: Highlighted rows
+        description: Start a reference with a dash or an asterisk and a space to highlight its row.
+        type: heading
+        level: 2
+    -
         id: scripture-list-highlight-background-color
-        title: Highlighted row background color
-        description: Theme color used behind highlighted Scripture list rows
+        title: Background color
+        description: Tint the entire row.
         type: variable-select
         default: var(--color-red)
         options:
@@ -282,8 +221,8 @@ settings:
                 value: var(--color-pink)
     -
         id: scripture-list-highlight-outline-color
-        title: Highlighted row outline color
-        description: Theme color used for the highlighted Scripture list row accent bar
+        title: Accent color
+        description: Color the bar beside the reference.
         type: variable-select
         default: var(--color-red)
         options:
@@ -311,6 +250,116 @@ settings:
             -
                 label: Pink
                 value: var(--color-pink)
+    -
+        id: bible-display-heading
+        title: Chapter notes
+        type: heading
+        level: 1
+        collapsed: true
+    -
+        id: bible-text-justify
+        title: Justify text
+        description: Align chapter text with both margins. The sidebar has its own alignment setting.
+        type: class-toggle
+        default: true
+    -
+        id: bible-gutter-width
+        title: Verse number margin
+        description: Space for verse numbers in chapter notes and Scripture callouts.
+        type: variable-number-slider
+        default: 1.75
+        min: 1
+        max: 3
+        step: 0.25
+        format: em
+    -
+        id: typography-heading
+        title: Headings
+        type: heading
+        level: 2
+    -
+        id: bible-heading-indent
+        title: Heading indent
+        description: Adjust the left edge of chapter note headings to line up with the text.
+        type: variable-number-slider
+        default: 0.875
+        min: 0.5
+        max: 1.5
+        step: 0.125
+        format: em
+    -
+        id: bible-chapter-heading-font
+        title: Introduction font
+        description: Used for introductory lines such as the titles of psalms.
+        type: variable-text
+        default: "Equity Caps A"
+        quotes: true
+    -
+        id: bible-chapter-heading-size
+        title: Introduction size
+        type: variable-number-slider
+        default: 0.75
+        min: 0.5
+        max: 1.2
+        step: 0.05
+        format: em
+    -
+        id: scripture-verse-numbers-heading
+        title: Verse numbers
+        description: Shared by the sidebar, chapter notes, hover previews and Scripture callouts.
+        type: heading
+        level: 1
+        collapsed: true
+    -
+        id: bible-verse-font-size
+        title: Verse number size
+        description: Relative to the surrounding text.
+        type: variable-number-slider
+        default: 0.5
+        min: 0.3
+        max: 0.8
+        step: 0.05
+        format: em
+    -
+        id: bible-verse-color
+        title: Verse number color
+        type: variable-select
+        default: var(--color-red)
+        options:
+            -
+                label: Red
+                value: var(--color-red)
+            -
+                label: Orange
+                value: var(--color-orange)
+            -
+                label: Yellow
+                value: var(--color-yellow)
+            -
+                label: Green
+                value: var(--color-green)
+            -
+                label: Cyan
+                value: var(--color-cyan)
+            -
+                label: Blue
+                value: var(--color-blue)
+            -
+                label: Purple
+                value: var(--color-purple)
+            -
+                label: Pink
+                value: var(--color-pink)
+    -
+        id: bible-verse-top-offset
+        title: Vertical offset
+        description: Move verse numbers lower in the margins of chapter notes and sidebars.
+        type: variable-number-slider
+        default: 0.15
+        min: 0
+        max: 0.5
+        step: 0.05
+        format: em
 
 */
 
@@ -325,8 +374,8 @@ settings:
     --bible-chapter-heading-size: 0.75em;
     --scripture-sidebar-reading-padding: 1rem;
     --scripture-sidebar-paragraph-spacing: 1em;
-    --scripture-sidebar-poetry-indent: 1em;
-    --scripture-sidebar-gutter-width: 1.75em;
+    --scripture-sidebar-poetry-indent: 0em;
+    --scripture-sidebar-gutter-width: 1.5em;
     --scripture-list-reference-font: inherit;
     --scripture-list-reference-size: 1em;
     --scripture-list-text-font: inherit;
@@ -459,12 +508,19 @@ body:not(.bible-text-justify) .bible .cm-line {
 }
 
 .workspace-leaf-content[data-type="scripture-sidebar"] .scripture-sidebar-view {
+	--scripture-reading-edge: min(var(--scripture-sidebar-reading-padding), 5cqi);
+	--scripture-reading-gutter: max(calc(2.65 * var(--bible-verse-font-size)), min(var(--scripture-sidebar-gutter-width), max(32px, 8cqi)));
+	font-size: var(--font-text-size);
 	min-height: 0;
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
 	padding: 0;
+}
+
+.workspace-leaf-content[data-type="scripture-sidebar"] .scripture-sidebar-view:has(.bible-numbers-none) {
+	--scripture-reading-gutter: 0px;
 }
 
 .scripture-sidebar-toolbar {
@@ -478,6 +534,22 @@ body:not(.bible-text-justify) .bible .cm-line {
 	border-bottom: var(--border-width) solid var(--background-modifier-border);
 	background: var(--background-secondary);
 	z-index: var(--layer-cover);
+}
+
+/* Resolve the heading inset against the same font and line width as the passage. */
+.scripture-sidebar-heading-left .scripture-sidebar-toolbar {
+	font-family: var(--scripture-sidebar-text-font);
+	font-size: calc(var(--scripture-sidebar-text-size) * var(--scripture-sidebar-scale, 1));
+	padding-inline-start: calc(max(var(--scripture-reading-edge), (100% - var(--scripture-sidebar-content-width) - var(--scripture-reading-gutter)) / 2) + var(--scripture-reading-gutter));
+}
+
+.scripture-sidebar-heading-left .scripture-sidebar-reference-form {
+	justify-self: start;
+}
+
+.scripture-sidebar-heading-left .scripture-sidebar-reference-input-shell::after,
+.scripture-sidebar-heading-left .workspace-leaf-content[data-type="scripture-sidebar"] .scripture-sidebar-toolbar .scripture-sidebar-reference-input {
+	padding-inline-start: 0;
 }
 
 .scripture-sidebar-reference-form {
@@ -615,12 +687,12 @@ body:not(.bible-text-justify) .bible .cm-line {
 	margin-inline-start: auto;
 }
 
-@container (max-width: 30rem) {
+@container (max-width: 360px) {
 	.scripture-sidebar-toolbar {
 		--scripture-sidebar-responsive-reference-size:
 			min(
 				var(--scripture-sidebar-reference-size),
-				max(var(--font-ui-medium, 15px), 5cqi)
+				max(var(--font-ui-medium, 15px), 6cqi)
 			);
 	}
 }
@@ -653,13 +725,38 @@ body:not(.bible-text-justify) .bible .cm-line {
 	max-width: 60%;
 }
 
+.scripture-sidebar-viewport {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+	padding-block-start: min(12px, var(--scripture-sidebar-reading-padding));
+}
+
 .scripture-sidebar-selection {
-	flex: none;
+	position: absolute;
+	inset-inline: 0;
+	bottom: 10px;
+	margin-inline: auto;
+	width: fit-content;
+	max-width: calc(100% - 20px);
+	border-radius: 100px;
+	box-shadow: var(--shadow-s);
 	text-align: center;
-	padding: var(--size-4-1);
-	background: var(--background-secondary);
-	font-size: var(--font-ui-small);
+	padding: 6px 14px;
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: clamp(13px, var(--font-ui-small), 16px);
 	font-weight: var(--font-semibold);
+	overflow-wrap: anywhere;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.scripture-sidebar-reading:active + .scripture-sidebar-selection {
+	opacity: 0.15;
 }
 
 @keyframes scripture-sidebar-slide {
@@ -668,6 +765,9 @@ body:not(.bible-text-justify) .bible .cm-line {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+	.scripture-sidebar-selection {
+		transition: opacity 100ms ease-out;
+	}
 	.scripture-sidebar-actions button:not([hidden], .scripture-sidebar-fixed) {
 		animation: scripture-sidebar-slide 120ms ease-out;
 	}
@@ -677,7 +777,8 @@ body:not(.bible-text-justify) .bible .cm-line {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 	flex: none;
-	padding-bottom: env(safe-area-inset-bottom, 0px);
+	/* Obsidian fades the last 48px of drawer content underneath fixed controls. */
+	z-index: var(--layer-cover);
 	border-top: var(--border-width) solid var(--background-modifier-border);
 	background: var(--background-secondary);
 }
@@ -688,28 +789,28 @@ body:not(.bible-text-justify) .bible .cm-line {
 
 .scripture-sidebar-actions button.clickable-icon:not([hidden]) {
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
+	align-items: center;
+	justify-content: center;
+	font-size: clamp(13px, 4cqi, 16px);
+	font-weight: var(--font-medium);
+	font-family: var(--font-interface);
 	height: auto;
 	min-width: 0;
-	min-height: 44px;
-	padding: 4px 0;
+	min-height: 46px;
+	padding: 0;
 }
 
-.scripture-sidebar-actions button > span {
-	display: flex;
-	align-items: center;
-	font-size: var(--font-ui-smaller);
-	overflow-wrap: anywhere;
+.scripture-sidebar-actions button.clickable-icon:enabled:not(:has(svg)),
+.scripture-sidebar-actions button.clickable-icon[aria-expanded="true"] {
+	color: var(--text-normal);
 }
 
-@container (max-width: 395px) {
-	.scripture-sidebar-actions button .scripture-sidebar-action-label {
-		display: none;
-	}
+.scripture-sidebar-actions button.clickable-icon[aria-expanded="true"] {
+	background: var(--background-modifier-hover);
 }
 
-@container (width < 264px) {
+/* Reserve the same space for Callout before and after text selection. */
+@container (width < 306px) {
 	.scripture-sidebar-actions {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
@@ -720,7 +821,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
-	padding: var(--scripture-sidebar-reading-padding);
+	padding: max(0px, var(--scripture-sidebar-reading-padding) - 12px) var(--scripture-reading-edge) var(--scripture-sidebar-reading-padding);
 	font-size: var(--font-text-size);
 	cursor: text;
 	-webkit-user-select: text;
@@ -729,7 +830,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 
 .scripture-sidebar-reading-content {
 	width: 100%;
-	max-width: calc(var(--scripture-sidebar-content-width) + var(--scripture-sidebar-gutter-width));
+	max-width: calc(var(--scripture-sidebar-content-width) + var(--scripture-reading-gutter));
 	margin-inline: auto;
 	font-family: var(--scripture-sidebar-text-font);
 	font-size: calc(var(--scripture-sidebar-text-size) * var(--scripture-sidebar-scale, 1));
@@ -748,7 +849,7 @@ body:not(.bible-text-justify) .bible .cm-line {
 
 .scripture-sidebar-paragraph {
 	position: relative;
-	padding-inline-start: var(--scripture-sidebar-gutter-width);
+	margin-inline-start: var(--scripture-reading-gutter, 0);
 	margin-block: 0 var(--scripture-sidebar-paragraph-spacing);
 }
 
@@ -776,8 +877,13 @@ body:not(.bible-text-justify) .bible .cm-line {
 
 .scripture-sidebar-poetry-line {
 	position: relative;
-	padding-inline-start: var(--scripture-sidebar-gutter-width);
+	margin-inline-start: var(--scripture-reading-gutter, 0);
 	display: block;
+}
+
+.scripture-sidebar-line-ending {
+	display: inline-block;
+	max-width: 100%;
 }
 
 .scripture-sidebar-reading.bible-numbers-first .scripture-sidebar-paragraph .scripture-sidebar-verse:first-child sup,
@@ -785,10 +891,12 @@ body:not(.bible-text-justify) .bible .cm-line {
 .scripture-sidebar-reading.bible-numbers-first .scripture-sidebar-poetry-line:first-child sup,
 .scripture-sidebar-reading.bible-numbers-all .scripture-sidebar-poetry-line sup {
 	position: absolute;
-	left: 0;
+	inset-inline-start: auto;
+	inset-inline-end: calc(100% + 0.55em);
 	top: var(--bible-verse-top-offset);
-	width: var(--scripture-sidebar-gutter-width);
-	padding-right: 0.4em;
+	margin-inline-end: 0;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 	text-align: right;
 }
 

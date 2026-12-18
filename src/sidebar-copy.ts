@@ -1,6 +1,6 @@
 import { book_names_english } from 'scripture-references';
 import { CalloutFormatter } from './callout-formatter';
-import { formatReferenceDisplay } from './reference-format';
+import { formatReferenceDisplay, getBookDisplayName } from './reference-format';
 import type { BibleVerse, ScriptureSettings } from './types';
 
 export const plainReference = (verses: BibleVerse[], isChapterReference = false): string =>
@@ -15,6 +15,18 @@ export const sidebarListReference = (bookId: string, chapter: number, selection:
 };
 
 export type CopyAction = 'text' | 'callout' | 'reference' | 'link';
+
+// A translation may use a long title such as "The First Letter of John".
+export const shortReference = (bookId: string, chapter: BibleVerse[], selection: BibleVerse[]): string => {
+	const verses = selection.length ? selection : chapter;
+	const book = book_names_english[bookId.toLowerCase()] ?? verses[0]?.book;
+	if (!book) return '';
+	const location = formatReferenceDisplay(verses, '', '', 'never', 'chapter-verse', { isChapterReference: !selection.length });
+	return `${getBookDisplayName(book, 'standard-abbrev')} ${location}`;
+};
+
+export const sidebarCopyNotice = (action: CopyAction, bookId: string, chapter: BibleVerse[], selection: BibleVerse[]) =>
+	`Copied ${shortReference(bookId, chapter, selection)} ${action}`;
 
 export const formatSidebarCopy = (
 	action: CopyAction,

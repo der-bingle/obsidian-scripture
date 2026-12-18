@@ -10,7 +10,7 @@ import { orderTranslations } from './translation-order';
 import { registerSidebarAdd } from './sidebar-add';
 import { createSidebarToolbar } from './sidebar-toolbar';
 import { selectedVerses } from './sidebar-selection';
-import { formatSidebarCopy, plainReference, sidebarListReference } from './sidebar-copy';
+import { formatSidebarCopy, plainReference, shortReference, sidebarCopyNotice, sidebarListReference } from './sidebar-copy';
 import type { CopyAction } from './sidebar-copy';
 import { resolveScriptureLink } from './scripture-link';
 import { createReadingPreferences } from './sidebar-preferences';
@@ -40,7 +40,7 @@ export class ScriptureSidebarView extends ItemView {
 	private pendingAnchor = false;
 	private translationButton!: HTMLButtonElement;
 	private actions!: ReturnType<typeof createSidebarToolbar>;
-	private refreshAdd!: () => void;
+	private listAction!: ReturnType<typeof registerSidebarAdd>;
 	private selection: BibleVerseData[] = [];
 	private scrollPastEndEl: HTMLElement | null = null;
 	private scrollPastEndObserver: ResizeObserver | null = null;
@@ -91,12 +91,13 @@ export class ScriptureSidebarView extends ItemView {
 		this.contentEl.addClass('scripture-sidebar-view');
 		const header = this.contentEl.createDiv({ cls: 'scripture-sidebar-toolbar' });
 		this.referenceInputEl = this.createReferenceInput(header);
-		this.readingEl = this.contentEl.createDiv({ cls: 'scripture-sidebar-reading' });
+		const viewport = this.contentEl.createDiv({ cls: 'scripture-sidebar-viewport' });
+		this.readingEl = viewport.createDiv({ cls: 'scripture-sidebar-reading' });
 		this.registerDomEvent(this.readingEl, 'scroll', () => {
 			this.captureScrollAnchor();
 			this.markUsed();
 		});
-		this.actions = createSidebarToolbar(this.contentEl, {
+		this.actions = createSidebarToolbar(this.contentEl, viewport, {
 			back: () => this.travel('back'),
 			forward: () => this.travel('forward'),
 			copy: action => void this.copy(action),
@@ -104,11 +105,22 @@ export class ScriptureSidebarView extends ItemView {
 			openFromClipboard: this.callbacks.onOpenFromClipboard,
 			openSettings: this.callbacks.onOpenSettings,
 		});
-		this.refreshAdd = registerSidebarAdd(this, this.app, this.actions.add, () => {
+		this.listAction = registerSidebarAdd(this, this.app, this.actions.add, () => {
 			if (!this.chapter?.verses.length) return null;
-			return sidebarListReference(this.state.bookId, this.chapter.chapter, this.selection);
+			const entry = sidebarListReference(this.state.bookId, this.chapter.chapter, this.selection);
+			if (!entry) return null;
+			const label = shortReference(this.state.bookId, this.chapter.verses, this.selection);
+			return { entry, label };
 		});
 		this.registerDomEvent(this.contentEl.ownerDocument, 'selectionchange', () => this.updateSelection());
+		this.registerDomEvent(this.contentEl.ownerDocument, 'keydown', event => {
+			if (event.key !== 'Escape' || !this.selection.length) return;
+			const selection = this.contentEl.ownerDocument.getSelection();
+			if (this.readingEl.contains(selection?.anchorNode ?? null)) {
+				event.preventDefault();
+				selection?.removeAllRanges();
+			}
+		});
 		this.preferences = createReadingPreferences(this.contentEl, this.actions.preferences, change => {
 			this.state = { ...this.state, ...change };
 			this.updateVerseDisplay();
@@ -179,7 +191,7 @@ export class ScriptureSidebarView extends ItemView {
 		if (!this.readingEl) return;
 		this.captureScrollAnchor();
 		this.preferences.sync(this.state, this.callbacks.getSettings().readingVerseNumbers);
-		this.readingEl.style.setProperty('--scripture-sidebar-scale', String(this.state.textScale / 100));
+		this.contentEl.style.setProperty('--scripture-sidebar-scale', String(this.state.textScale / 100));
 		this.readingEl.removeClass('bible-numbers-none', 'bible-numbers-first', 'bible-numbers-all');
 		this.readingEl.addClass(this.getVerseNumberDisplayClass());
 		if (this.chapter) {
@@ -216,7 +228,7 @@ export class ScriptureSidebarView extends ItemView {
 		this.chapter = null;
 		this.referenceInputEl.disabled = true;
 		this.actions.link.disabled = true;
-		this.refreshAdd();
+		this.listAction.refresh();
 		this.updateSelection();
 		this.actions.back.disabled = !this.history.canGoBack;
 		this.actions.forward.disabled = !this.history.canGoForward;
@@ -294,8 +306,9 @@ export class ScriptureSidebarView extends ItemView {
 		this.syncReferenceInputSize(referenceInput);
 
 		this.chapter = chapter;
+		this.actions.setSelection('', canonicalReference);
 		this.actions.link.disabled = !chapter.verses.length;
-		this.refreshAdd();
+		this.listAction.refresh();
 		const readingEl = this.readingEl;
 		const adjacent = this.getAdjacentChapters(bibleData, book, chapter);
 		this.createChapterLinks(adjacent);
@@ -327,7 +340,8 @@ export class ScriptureSidebarView extends ItemView {
 		if (verses.length === this.selection.length && verses[0] === this.selection[0]) return;
 		this.selection = verses;
 		if (verses.length) this.preferences.close();
-		this.actions.setSelection(plainReference(verses));
+		this.actions.setSelection(plainReference(verses), this.referenceInputEl.dataset.canonicalReference);
+		this.listAction.updateLabel();
 	}
 
 	private async copy(action: CopyAction): Promise<void> {
@@ -341,8 +355,9 @@ export class ScriptureSidebarView extends ItemView {
 				const { warning } = resolveScriptureLink(settings, translation, first.book, first.chapter, first.verse);
 				if (warning) new Notice(warning);
 			}
+			const notice = sidebarCopyNotice(action, this.state.bookId, this.chapter.verses, this.selection);
 			await this.contentEl.win.navigator.clipboard.writeText(value);
-			new Notice('Copied to clipboard');
+			new Notice(notice);
 		} catch {
 			new Notice('Unable to copy to clipboard');
 		}

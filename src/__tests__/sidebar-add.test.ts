@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { Text } from '@codemirror/state';
 import type { App, Component, WorkspaceLeaf } from 'obsidian';
-import { MarkdownView } from 'obsidian';
+import { MarkdownView, Notice, setTooltip } from 'obsidian';
 import { registerSidebarAdd } from '../sidebar-add';
 
-vi.mock('obsidian', () => ({ MarkdownView: vi.fn(), Notice: vi.fn(), editorInfoField: 'info' }));
+vi.mock('obsidian', () => ({ MarkdownView: vi.fn(), Notice: vi.fn(), setTooltip: vi.fn(), editorInfoField: 'info' }));
 vi.mock('@codemirror/view', () => ({ EditorView: { findFromDOM: (root: unknown) => root } }));
 
 // Drive button events with an editable pane and record exactly what reaches the editor.
@@ -33,7 +33,7 @@ const setup = (reference = 'John 3:', canFocus = true, loading = false) => {
 		},
 		readOnly: false, facet: () => true, field: () => ({ editor }),
 	} };
-	const file = { path: 'Study.md' };
+	const file = { path: 'Notes/Book digest.md', basename: 'Book digest' };
 	const view = Object.assign(new MarkdownView({} as WorkspaceLeaf), {
 		file, editor, getMode: () => 'source',
 		containerEl: { ownerDocument, isConnected: true },
@@ -48,7 +48,8 @@ const setup = (reference = 'John 3:', canFocus = true, loading = false) => {
 	const cache = { sections: [{ type: 'code', position: { start: { line: 0 }, end: { line: 2 } } }] };
 	const metadataCache = { on, getFileCache: vi.fn(() => cache) };
 	const vault = { cachedRead: vi.fn(async () => editor.getValue()) };
-	const refresh = registerSidebarAdd(owner, { workspace, metadataCache, vault } as unknown as App, button as unknown as HTMLButtonElement, () => reference);
+	const { refresh } = registerSidebarAdd(owner, { workspace, metadataCache, vault } as unknown as App,
+		button as unknown as HTMLButtonElement, () => ({ entry: reference, label: 'Jhn 3:16' }));
 	if (!loading) refresh();
 	button.dispatchEvent(new Event('pointerdown'));
 	return {
@@ -65,7 +66,7 @@ it('disables Add when Obsidian has not identified the visible text as a code sec
 	cache.sections[0]!.type = 'html';
 	refresh();
 	expect(button.disabled).toBe(true);
-	expect(button.title).toMatch(/list/i);
+	expect(setTooltip).toHaveBeenLastCalledWith(button, expect.stringMatching(/list/i), expect.anything());
 	click();
 	expect(editor.transaction).not.toHaveBeenCalled();
 });
@@ -117,6 +118,7 @@ it('keeps a selected Add out of the editor focus path', () => {
 	const { click, editor } = setup('John 3:16');
 	click();
 	expect(editor.hasFocus()).toBe(false);
+	expect(Notice).toHaveBeenLastCalledWith('Added Jhn 3:16 to Book digest');
 	expect(editor.transaction).toHaveBeenCalledExactlyOnceWith({
 		changes: [{ from: { line: 2, ch: 0 }, text: 'John 3:16\n' }],
 	});

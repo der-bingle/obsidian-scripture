@@ -124,13 +124,22 @@ describe('settings definitions', () => {
 		expect(row(build(settingsWith({ translations: [csb], defaultTranslation: 'CSB' })), 'Translations', 'translationDisplay').desc).toContain('NLT');
 	});
 
+	it('distinguishes all three suffix choices even with only the default NLT loaded', () => {
+		const preview = (translationDisplay: ScriptureSettings['translationDisplay']) =>
+			row(build(settingsWith({ translations: [nlt], defaultTranslation: 'NLT', translationDisplay })),
+				'Translations', 'translationDisplay').desc;
+		expect(preview('always')).toContain('Jas 1:16–18, NLT and Jas 1:16–18, CSB');
+		expect(preview('except-default')).toContain('Jas 1:16–18 and Jas 1:16–18, CSB');
+		expect(preview('never')).toMatch(/Example: Jas 1:16–18$/);
+	});
+
 	it('previews each callout title format', () => {
 		const preview = (format: ScriptureSettings['calloutTitleFormat']) =>
 			row(build(settingsWith({ calloutTitleFormat: format })), 'Inserted passages', 'calloutTitleFormat').desc;
 		expect(preview('full-name')).toBe('Preview: James 1:16–18');
 		expect(preview('standard-abbrev')).toBe('Preview: Jas 1:16–18');
 		expect(preview('chapter-verse')).toBe('Preview: 1:16–18');
-		expect(preview('english-abbrev')).toMatch(/^Preview: Jas\.? 1:16–18$/);
+		expect(preview('english-abbrev')).toBe('Preview: Jas. 1:16–18');
 	});
 
 	it('previews the link text as a wikilink, or explains why not', () => {
@@ -167,6 +176,15 @@ describe('settings definitions', () => {
 			.map(key => isVisible(row(build(settingsWith({ listSourceFormatting: on })), 'Scripture lists', key)));
 		expect(rows(false)).toEqual([false, false]);
 		expect(rows(true)).toEqual([true, true]);
+	});
+
+	it('previews rendered list labels and stored book names independently', () => {
+		const defs = build(settingsWith({
+			listSourceFormatting: true, translationDisplay: 'always',
+			listReferenceFormat: 'chapter-verse', listSourceReferenceFormat: 'english-abbrev',
+		}));
+		expect(row(defs, 'Scripture lists', 'listReferenceFormat').desc).toContain('1:16–18, CSB');
+		expect(row(defs, 'Scripture lists', 'listSourceReferenceFormat').desc).toMatch(/Jas\. 1:16–18$/);
 	});
 
 	it('shows only the translations section with no translations', () => {

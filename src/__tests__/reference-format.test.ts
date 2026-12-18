@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatReferenceDisplay, getBookDisplayName } from '../reference-format';
+import { book_names_english, detectReferences, PassageReference } from 'scripture-references';
+import { formatPassageReferenceDisplay, formatReferenceDisplay, getBookDisplayName } from '../reference-format';
 import type { BibleVerse } from '../types';
 
 const verse = (chapter: number, number: number): BibleVerse => ({
@@ -34,5 +35,14 @@ describe('reference formatting', () => {
 
 	it('uses standard title-case abbreviations', () => {
 		expect(getBookDisplayName('James', 'standard-abbrev')).toBe('Jas');
+	});
+
+	it('keeps every dotted book abbreviation readable as the same book in list source', () => {
+		for (const book of Object.keys(book_names_english)) {
+			const passage = new PassageReference({ book, start_chapter: 1, start_verse: 1 });
+			const text = formatPassageReferenceDisplay(passage, 'english-abbrev');
+			expect(text).toMatch(/\. 1:1$/);
+			expect(Array.from(detectReferences(text))[0]?.ref.book, text).toBe(book);
+		}
 	});
 });

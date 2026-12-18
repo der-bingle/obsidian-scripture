@@ -14,7 +14,7 @@ The plugin works locally. It does not make network requests, collect analytics, 
 - Switch an open chapter note to the corresponding chapter in another translation.
 - Control verse-number display for Bible notes, sidebars and hover previews.
 - Render interactive `scriptureList` code blocks with folding, highlighting, editing, pasting, and copyable callouts.
-- Choose full book names, standard abbreviations, traditional abbreviations, or chapter-and-verse-only display.
+- Choose full book names, abbreviations with or without a period, or chapter-and-verse-only display.
 
 ## Installation
 
@@ -100,15 +100,17 @@ Choose a **New sidebar translation** under **Sidebar**. The ribbon and **Open si
 
 Type a reference into the title and press Enter, or choose **More → Open sidebar from clipboard**. The input accepts full names, abbreviations, punctuation variants and references within surrounding text. Use the arrow keys to choose a suggestion, Enter to open it or Tab to fill it in and keep typing. A verse reference takes you to the starting verse. Select the translation beside the title to change translations. **More → Scripture settings** opens the plugin's settings.
 
-Use the chapter links above or below the passage to read in sequence. **Back** and **Forward** restore earlier locations, including the translation and reading position, for as long as that sidebar stays open. **Aa** adjusts the text size from 75% to 200% of the configured size and can override **Reading verse numbers** for that sidebar. Until you choose an override, the sidebar follows **Reading verse numbers** under **Sidebar**.
+Use the chapter links above or below the passage to read in sequence. **Back** and **Forward** restore earlier locations, including the translation and reading position, for as long as that sidebar stays open. **Reading preferences** adjusts the text size from 75% to 200% of the configured size and can override **Reading verse numbers** for that sidebar. Until you choose an override, the sidebar follows **Reading verse numbers** under **Sidebar**.
 
-Select text to show the complete verses touched. **Text**, **Callout** and **Reference** copy the passage, a formatted callout or the plain reference. **Callout** follows **Inserted verse numbers**. **Link** copies a link to the selected verses or, with no selection, to the open chapter. **Clear** removes the selection.
+Select text to switch the toolbar from icons to words. The reference floating above it shows which complete verses the actions use. **Text**, **Callout** and **Ref** copy the passage, a formatted callout or the plain reference. **Callout** follows **Inserted verse numbers**. **Link** copies a link to the selected verses or, with no selection, to the open chapter. Choose **Clear** or press Escape to remove the selection.
 
 **Add** appends the selected reference to the first `scriptureList` in the current editable Markdown note. The list uses its default translation. Without a selection, Add focuses the editor and leaves the cursor after a prompt such as `John 3:`. Type the verse or range and move outside the block to let your formatting and sorting settings take effect.
 
 Add stays disabled in Reading view, while Obsidian indexes your edits, or when Obsidian cannot confirm the first list's boundaries. If a nested list is ambiguous, put its fenced block on its own outside the list item.
 
-Sidebar Scripture text inherits the theme's text font, size, and line height by default and is centered within a font-aware maximum reading width of `65ch`. It uses normal native text selection and copying, including keyboard shortcuts, desktop contextual menus, and mobile long-press selection. With the Style Settings plugin, the **Scripture sidebar** section customizes the passage input and Scripture typography, maximum width, text alignment, reading padding, paragraph spacing, poetry indentation, and verse-number gutter.
+Sidebar Scripture text inherits the theme's text font, size, and line height by default and is centered within a maximum reading width of `65ch`. Native copy still copies the exact words you select, including through keyboard shortcuts, desktop contextual menus and mobile long-press selection.
+
+In **Style Settings → Scripture → Sidebar**, adjust passage text, reading layout and the passage heading. **Heading alignment** centers the reference by default or aligns it with the left edge of the passage. **Scripture lists**, **Chapter notes** and **Verse numbers** have their own sections under **Scripture**.
 
 Use **Open current chapter in sidebar** from a recognized chapter note to move the most recently used sidebar to that chapter. If none is open, the command creates one using the **New sidebar translation**.
 
@@ -151,7 +153,7 @@ Settings appear under **Settings → Scripture** in this order. Sections other t
 | Setting | What it does | Default |
 | --- | --- | --- |
 | **New sidebar translation** | The translation used by the first sidebar and whenever a link or command opens one. | The first translation you add |
-| **Reading verse numbers** | Verse numbers in sidebars, chapter notes and hover previews: None, First in each paragraph or All. Each sidebar can override this under **Aa**. | First in each paragraph |
+| **Reading verse numbers** | Verse numbers in sidebars, chapter notes and hover previews: None, First in each paragraph or All. Each sidebar can override this under **Reading preferences**. | First in each paragraph |
 
 Each sidebar's **More** menu has **Scripture settings**, which opens this tab.
 

@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { editorInfoField, MarkdownView, Notice } from 'obsidian';
+import { editorInfoField, MarkdownView, Notice, setTooltip } from 'obsidian';
 import type { App, Component, Editor, TFile, Workspace, WorkspaceLeaf } from 'obsidian';
 import { planSidebarListAddition } from './scripture-list-source';
 
@@ -42,7 +42,7 @@ export const registerSidebarAdd = (
 	owner: Component,
 	app: App,
 	button: HTMLButtonElement,
-	getReference: () => string | null,
+	getReference: () => { entry: string; label: string } | null,
 ) => {
 	const { workspace, metadataCache } = app;
 	const pending = new WeakMap<TFile, object>();
@@ -67,12 +67,18 @@ export const registerSidebarAdd = (
 	type ListTarget = Exclude<ReturnType<typeof plan>, string>;
 	let target: ListTarget | null = null;
 	let pressed: { target: ListTarget | null; reference: string | null } | null = null;
+	let reason = '';
+	const updateLabel = () => {
+		const passage = getReference();
+		if (target && passage) setTooltip(button, `Add ${passage.label} to ${target.file.basename}`, { placement: 'top' });
+	};
 	const refresh = () => {
-		const current = plan(getReference());
+		const current = plan(getReference()?.entry ?? null);
 		target = typeof current === 'string' ? null : current;
 		button.disabled = !target;
-		button.title = typeof current === 'string' ? current : 'Add to list';
-		button.setAttribute('aria-description', button.title);
+		reason = typeof current === 'string' ? current : '';
+		if (target) updateLabel();
+		else setTooltip(button, reason, { placement: 'top' });
 	};
 	const changed = () => {
 		refresh();
@@ -139,20 +145,21 @@ export const registerSidebarAdd = (
 	owner.registerEvent(workspace.on('file-open', refresh));
 	owner.registerEvent(workspace.on('active-leaf-change', refresh));
 	owner.registerDomEvent(button, 'pointerdown', () => {
-		pressed = { target, reference: getReference() };
-		if (button.disabled) new Notice(button.title);
+		pressed = { target, reference: getReference()?.entry ?? null };
+		if (button.disabled) new Notice(reason);
 	});
 	owner.registerDomEvent(button, 'pointercancel', () => { pressed = null; });
 	owner.registerDomEvent(button, 'click', event => {
 		const press = event.detail ? pressed : null;
 		pressed = null;
-		const reference = getReference();
+		const passage = getReference();
+		const reference = passage?.entry ?? null;
 		if (press && press.reference !== reference) {
 			new Notice('The passage changed. Check the selection and try again.');
 			return;
 		}
 		const expected = press ? press.target : target;
-		if (!reference || !expected || !recheck(expected, reference)) return changed();
+		if (!passage || !reference || !expected || !recheck(expected, reference)) return changed();
 		const { editor } = expected;
 		// In Live Preview an unfocused transaction can render and sort the prompt as a chapter.
 		// A focused editor can also reclaim a native sidebar selection when its text changes.
@@ -175,8 +182,8 @@ export const registerSidebarAdd = (
 			const cursor = edit.selection.from;
 			editor.scrollIntoView({ from: cursor, to: cursor });
 		} else {
-			new Notice(`Added ${reference} to list`);
+			new Notice(`Added ${passage.label} to ${expected.file.basename}`);
 		}
 	});
-	return refresh;
+	return { refresh, updateLabel };
 };

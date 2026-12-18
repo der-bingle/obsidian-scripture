@@ -1,4 +1,3 @@
-import { book_abbrev_english } from 'scripture-references';
 import type { PassageReference } from 'scripture-references';
 import type { BibleVerse, ReferenceFormat, ScriptureSettings } from './types';
 
@@ -11,7 +10,7 @@ const STANDARD_BOOK_ABBREVIATIONS: Record<string, string> = {
 	Joshua: 'JOS', Judges: 'JDG', Ruth: 'RUT', '1 Samuel': '1SA', '2 Samuel': '2SA',
 	'1 Kings': '1KI', '2 Kings': '2KI', '1 Chronicles': '1CH', '2 Chronicles': '2CH',
 	Ezra: 'EZR', Nehemiah: 'NEH', Esther: 'EST', Job: 'JOB', Psalms: 'PSA',
-	Psalm: 'PSA', Proverbs: 'PRO', Ecclesiastes: 'ECC', 'Song of Solomon': 'SNG',
+	Psalm: 'PSA', Proverbs: 'PRO', Ecclesiastes: 'ECC', 'Song of Solomon': 'SNG', 'Song of Songs': 'SNG',
 	Isaiah: 'ISA', Jeremiah: 'JER', Lamentations: 'LAM', Ezekiel: 'EZK', Daniel: 'DAN',
 	Hosea: 'HOS', Joel: 'JOL', Amos: 'AMO', Obadiah: 'OBA', Jonah: 'JON', Micah: 'MIC',
 	Nahum: 'NAM', Habakkuk: 'HAB', Zephaniah: 'ZEP', Haggai: 'HAG', Zechariah: 'ZEC',
@@ -22,8 +21,6 @@ const STANDARD_BOOK_ABBREVIATIONS: Record<string, string> = {
 	Philemon: 'PHM', Hebrews: 'HEB', James: 'JAS', '1 Peter': '1PE', '2 Peter': '2PE',
 	'1 John': '1JN', '2 John': '2JN', '3 John': '3JN', Jude: 'JUD', Revelation: 'REV'
 };
-
-let englishAbbrevMapCache: Record<string, string> | null = null;
 
 export function formatReferenceDisplay(
 	verses: BibleVerse[],
@@ -71,8 +68,11 @@ export function getBookDisplayName(bookName: string, referenceFormat: ReferenceF
 			return '';
 		case 'standard-abbrev':
 			return toTitleCaseAbbreviation(STANDARD_BOOK_ABBREVIATIONS[bookName] || bookName);
-		case 'english-abbrev':
-			return toTitleCaseAbbreviation(getEnglishAbbreviation(bookName) || STANDARD_BOOK_ABBREVIATIONS[bookName] || bookName);
+		case 'english-abbrev': {
+			// Use the same unambiguous book codes for round trips through scriptureList.
+			const code = STANDARD_BOOK_ABBREVIATIONS[bookName];
+			return code ? `${toTitleCaseAbbreviation(code)}.` : bookName;
+		}
 		case 'full-name':
 		default:
 			return bookName;
@@ -119,52 +119,6 @@ function shouldIncludeTranslation(translation: string, defaultTranslation: strin
 		default:
 			return translation !== defaultTranslation;
 	}
-}
-
-function getEnglishAbbreviation(bookName: string): string | null {
-	if (!englishAbbrevMapCache) {
-		englishAbbrevMapCache = buildEnglishAbbrevMap(book_abbrev_english);
-	}
-	return englishAbbrevMapCache[bookName] || null;
-}
-
-function buildEnglishAbbrevMap(source: unknown): Record<string, string> {
-	const map: Record<string, string> = {};
-	if (!source) return map;
-
-	const add = (name: string, abbrev: string) => {
-		if (!name || !abbrev) return;
-		map[name] = toTitleCaseAbbreviation(abbrev);
-	};
-
-	if (Array.isArray(source)) {
-		for (const entry of source) {
-			if (Array.isArray(entry) && entry.length >= 2) {
-				add(String(entry[0]), String(entry[1]));
-				continue;
-			}
-			if (entry && typeof entry === 'object') {
-				const candidate = entry as Record<string, unknown>;
-				const name = candidate.name || candidate.book || candidate.title || candidate.full || candidate.long;
-				const abbrev = candidate.abbrev || candidate.abbreviation || candidate.short;
-				if (typeof name === 'string' && typeof abbrev === 'string') add(name, abbrev);
-			}
-		}
-	}
-
-	if (source && typeof source === 'object') {
-		for (const [key, value] of Object.entries(source)) {
-			if (typeof value === 'string') {
-				if (key.includes(' ') || /\d/.test(key)) {
-					add(key, value);
-				} else if (value.includes(' ') || /\d/.test(value)) {
-					add(value, key);
-				}
-			}
-		}
-	}
-
-	return map;
 }
 
 function toTitleCaseAbbreviation(abbrev: string): string {

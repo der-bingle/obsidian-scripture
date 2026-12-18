@@ -335,6 +335,8 @@ export default class Scripture extends Plugin {
 		// translation problems such as a missing file stay accurate.
 		const refreshSettingTab = debounce(() => settingTab.update(), 500, true);
 		this.app.workspace.onLayoutReady(() => {
+			// Style Settings can retain the previous stylesheet's controls after a plugin update.
+			this.app.workspace.trigger('parse-style-settings');
 			settingTab.update();
 			this.registerEvent(this.app.vault.on('create', refreshSettingTab));
 			this.registerEvent(this.app.vault.on('delete', refreshSettingTab));

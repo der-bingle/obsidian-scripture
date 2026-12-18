@@ -35,10 +35,14 @@ const renderVerseContent = (container: HTMLElement, verse: BibleVerseData, break
 	container.createEl('sup', { text: String(verse.verse) });
 	verse.content.forEach((line, index) => {
 		if (index > 0) container.createEl('br');
-		if (breakLines) {
-			container.createSpan({ text: line });
+		const target = breakLines ? container.createSpan() : container;
+		// Keep a trailing dash with its word without injecting invisible characters into native copies.
+		const ending = /\S+—$/u.exec(line);
+		if (ending) {
+			target.appendText(line.slice(0, ending.index));
+			target.createSpan({ cls: 'scripture-sidebar-line-ending', text: ending[0] });
 		} else {
-			container.appendText(line);
+			target.appendText(line);
 		}
 	});
 };
