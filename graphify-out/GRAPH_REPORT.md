@@ -1,16 +1,16 @@
-# Graph Report - scripture  (2026-12-18)
+# Graph Report - scripture  (2026-12-23)
 
 ## Corpus Check
-- 98 files · ~61,651 words
+- 92 files · ~61,666 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 780 nodes · 1721 edges · 38 communities (30 shown, 8 thin omitted)
+- 780 nodes · 1721 edges · 42 communities (34 shown, 8 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 11 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `13535ae1`
+- Built from commit: `26c5f758`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -45,6 +45,10 @@
 - [[_COMMUNITY_Note Switcher Modal|Note Switcher Modal]]
 - [[_COMMUNITY_Note Resolution and Display|Note Resolution and Display]]
 - [[_COMMUNITY_Community 29|Community 29]]
+- [[_COMMUNITY_Community 30|Community 30]]
+- [[_COMMUNITY_Community 31|Community 31]]
+- [[_COMMUNITY_Community 32|Community 32]]
+- [[_COMMUNITY_Community 33|Community 33]]
 - [[_COMMUNITY_Compatibility Contracts|Compatibility Contracts]]
 - [[_COMMUNITY_Contributing Guide|Contributing Guide]]
 - [[_COMMUNITY_Sidebar Implementation Plan|Sidebar Implementation Plan]]
@@ -68,12 +72,12 @@
 ## Surprising Connections (you probably didn't know these)
 - `Release workflow (.github/workflows/release.yaml)` --conceptually_related_to--> `Release and repository hygiene`  [INFERRED]
   TECHNICAL-DEBT.md → AGENTS.md
-- `Sidebar` --implements--> `Sidebar view and sidebar-* modules`  [INFERRED]
-  README.md → AGENTS.md
 - `build()` --calls--> `buildSettingDefinitions()`  [INFERRED]
   src/__tests__/settings-definitions.test.ts → src/settings-definitions.ts
 - `Release and repository hygiene` --references--> `Technical debt register`  [EXTRACTED]
   AGENTS.md → TECHNICAL-DEBT.md
+- `Sidebar` --implements--> `Sidebar view and sidebar-* modules`  [INFERRED]
+  README.md → AGENTS.md
 - `Renamed settings` --conceptually_related_to--> `Whitelist settings migration`  [INFERRED]
   README.md → AGENTS.md
 
@@ -85,123 +89,139 @@
 - **API contract v2 members** — readme_api_version, readme_api_get_preferences, readme_api_format_links, readme_api_get_scripture_callout, readme_api_get_scripture_callouts, readme_api_get_available_translations, readme_api_get_translation_settings [EXTRACTED 0.95]
 - **Compatibility contracts protecting integrations** — agents_stable_command_ids, agents_external_settings_keys, agents_syntax_preservation, agents_api_exposure_rule, agents_settings_schema_v2 [INFERRED 0.85]
 
-## Communities (38 total, 8 thin omitted)
+## Communities (42 total, 8 thin omitted)
 
 ### Community 0 - "Bible Data Loading"
-Cohesion: 0.08
-Nodes (35): books, loader, settings, normalize(), translation, second, fourth, bibleData (+27 more)
+Cohesion: 0.09
+Nodes (30): copyListCallout(), pasteListReferences(), ScriptureListRenderContext, getTestament(), lookupScriptureList(), TranslationLoader, compareReferencesByBookOrder(), formatScriptureListReference() (+22 more)
 
 ### Community 1 - "Chapter Translation Navigator"
-Cohesion: 0.17
-Nodes (12): findFromDOM, file, links, app, Handlers, RenderContext, setup(), getEditorLinkAt() (+4 more)
+Cohesion: 0.18
+Nodes (14): renderScripturePassage(), renderVerseContent(), CopyAction, formatSidebarCopy(), plainReference(), shortReference(), sidebarCopyNotice(), sidebarListReference() (+6 more)
 
 ### Community 2 - "Plugin Lifecycle and Commands"
-Cohesion: 0.06
-Nodes (26): settings, john, InsertionTarget, Scripture, registerScriptureHover(), ScriptureSidebarNavigationTarget, isRecord(), createInstanceId() (+18 more)
+Cohesion: 0.09
+Nodes (13): InsertionTarget, Scripture, cloneScriptureSidebarState(), createInstanceId(), createScriptureSidebarState(), getScriptureSidebarNavigationTarget(), getSidebarDefaultTranslation(), isRecord() (+5 more)
 
 ### Community 3 - "Reference Formatting"
-Cohesion: 0.08
-Nodes (30): verses, settings, context, Loose, csb, net, setup(), settings (+22 more)
+Cohesion: 0.12
+Nodes (16): Insertion and formatting modules, CalloutFormatter, formatChapterDisplay(), formatPassageReferenceDisplay(), formatReferenceDisplay(), getBookDisplayName(), ReferenceDisplayOptions, shouldIncludeTranslation() (+8 more)
 
 ### Community 4 - "Settings Tab and Dialogs"
-Cohesion: 0.06
-Nodes (18): csb, net, ConfirmModal, VaultPathSuggest, FileSuggest, FolderSuggest, SettingModalLike, getSettingModal() (+10 more)
-
-### Community 5 - "Sidebar View"
 Cohesion: 0.08
-Nodes (9): renderScripturePassage(), renderVerseContent(), ChapterLink, ScriptureSidebarView, selectedVerses(), createSidebarToolbar(), BibleBook, BibleChapter (+1 more)
+Nodes (16): Settings modules (definitions, tab, dialogs, migrations), ConfirmModal, FileSuggest, FolderSuggest, VaultPathSuggest, SettingModalLike, describeRemoval(), RemoveTranslation (+8 more)
 
 ### Community 6 - "Callout Formatter"
-Cohesion: 0.17
-Nodes (12): Sidebar view and sidebar-* modules, Technical debt register, Architecture and compatibility debt, Debt: isolate sidebar leaf selection and persistence, Debt: sidebar Add declines ambiguous nested containers, Debt: CodeMirror Measure loop restarted warning, Debt: three remaining !important CSS declarations, Note Toolbar padding overrides and fixture (+4 more)
+Cohesion: 0.22
+Nodes (9): Debt: three remaining !important CSS declarations, MAINTENANCE.md verification record, Debt: manual bumps push commit and tag atomically, Debt: CodeMirror Measure loop restarted warning, Debt: physical mobile hardware verification, Debt: sidebar Add declines ambiguous nested containers, Note Toolbar padding overrides and fixture, Technical debt register (+1 more)
 
 ### Community 7 - "Scripture List Source Editing"
-Cohesion: 0.12
-Nodes (28): setup(), getListSection(), findView(), openListEditor(), replaceListSource(), ScriptureListSectionHint, ScriptureListSourceRange, ScriptureListBlock (+20 more)
+Cohesion: 0.15
+Nodes (26): createScriptureListRenderContext(), findView(), getListSection(), openListEditor(), replaceListSource(), codeRanges(), findScriptureLists(), findScriptureListSourceRange() (+18 more)
 
 ### Community 8 - "Package Manifest"
 Cohesion: 0.06
-Nodes (31): name, version, description, main, type, scripts, dev, build (+23 more)
+Nodes (31): author, dependencies, scripture-references, description, devDependencies, @codemirror/state, @codemirror/view, esbuild (+23 more)
 
 ### Community 9 - "Reference-to-Wikilink Conversion"
 Cohesion: 0.20
-Nodes (17): settings, ScriptureReferenceLinkTransform, TextRange, convertScriptureReferencesToLinks(), transformSegment(), formatScriptureReferenceLink(), findProtectedMarkdownRanges(), addFrontmatterRange() (+9 more)
+Nodes (17): addFencedCodeRanges(), addFrontmatterRange(), addReferenceDefinitionRanges(), convertScriptureReferencesToLinks(), findBalancedClosingParenthesis(), findClosingBracket(), findProtectedMarkdownRanges(), formatScriptureReferenceLink() (+9 more)
 
 ### Community 10 - "Settings Migration v2"
-Cohesion: 0.12
-Nodes (22): withTranslation, migrate(), SettingsMigrationResult, Raw, isRecord(), REFERENCE_FORMATS, REFERENCE_FORMATS_NO_CHAPTER_VERSE, oneOf() (+14 more)
+Cohesion: 0.07
+Nodes (37): createScriptureAPI(), createScriptureNotes(), asBoolean(), isRecord(), migrateStoredSettings(), oneOf(), Raw, readV2() (+29 more)
 
 ### Community 12 - "Sidebar Reference Input"
 Cohesion: 0.20
-Nodes (5): referencesFor(), NavigateToReference, ScriptureReferenceInputSuggest, ScriptureReferenceSuggestion, getScriptureReferenceSuggestions()
+Nodes (5): NavigateToReference, ScriptureReferenceInputSuggest, getScriptureReferenceSuggestions(), ScriptureReferenceSuggestion, referencesFor()
 
 ### Community 13 - "TypeScript Config"
 Cohesion: 0.12
-Nodes (16): compilerOptions, inlineSourceMap, inlineSources, module, target, strict, noImplicitReturns, noFallthroughCasesInSwitch (+8 more)
+Nodes (16): compilerOptions, allowSyntheticDefaultImports, forceConsistentCasingInFileNames, inlineSourceMap, inlineSources, isolatedModules, lib, module (+8 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.18
-Nodes (10): Technical debt, Upstream baseline, Architecture and compatibility, Editor and device checks, Release operations, Project overview (TypeScript, esbuild, npm), Minimum Obsidian version policy, Upstream sample-plugin policy (+2 more)
+Cohesion: 0.22
+Nodes (8): Upstream sample-plugin policy, Selectively adopted upstream changes, Architecture and compatibility, Editor and device checks, Intentionally not copied from upstream, Release operations, Technical debt, Upstream baseline
 
 ### Community 15 - "Community 15"
-Cohesion: 0.31
-Nodes (9): validBible, BibleDataValidationResult, isRecord(), isNonEmptyString(), isNonNegativeInteger(), isPositiveInteger(), invalid(), validateBibleData() (+1 more)
+Cohesion: 0.06
+Nodes (29): TranslationOption, BibleDataLoader, CachedTranslation, BibleDataValidationResult, invalid(), isBibleData(), isNonEmptyString(), isNonNegativeInteger() (+21 more)
 
 ### Community 16 - "Maintenance Log"
 Cohesion: 0.14
-Nodes (13): Scripture maintenance · December 17, Handoff, 09:40 · 4F baseline, 09:44 · Work in progress, 09:45 · Verification and settings, 09:48 · Release and title maintenance, 12:33 Central · One-time continuation, 12:36 · Insert, settings and lifecycle (+5 more)
+Nodes (13): 09:40 · 4F baseline, 09:44 · Work in progress, 09:45 · Verification and settings, 09:48 · Release and title maintenance, 12:33 Central · One-time continuation, 12:36 · Insert, settings and lifecycle, 12:39 · Lookup and editor state, 12:45 Central · Final verification (+5 more)
 
 ### Community 17 - "Settings Definitions Tests"
 Cohesion: 0.18
-Nodes (9): csb, nlt, esv, Loose, build(), found(), group(), row() (+1 more)
+Nodes (9): build(), csb, esv, found(), group(), Loose, nlt, pageOf() (+1 more)
+
+### Community 18 - "Community 18"
+Cohesion: 0.20
+Nodes (10): Whitelist settings migration, Settings schema v2 (settingsVersion), Appearance, Inserted passages, Links, Renamed settings, Scripture lists, Settings reference (+2 more)
 
 ### Community 19 - "Agent Workflow Rules"
-Cohesion: 0.19
-Nodes (11): Project, Commands, Architecture and refactoring workflow, Testing, AGENTS.md agent instructions, No Git operations without explicit request, Workflow step: query graphify map first, Workflow step: verify map against source and tests (+3 more)
+Cohesion: 0.18
+Nodes (12): Architecture and refactoring workflow, Graphify commit policy (Update generated Graphify map), AGENTS.md agent instructions, Minimum Obsidian version policy, Project overview (TypeScript, esbuild, npm), Testing, Workflow step: codebase-design smallest refactor, Workflow step: query graphify map first (+4 more)
 
 ### Community 20 - "Roadmap Decisions"
 Cohesion: 0.15
-Nodes (12): Scripture roadmap, Phases, Maintenance decisions, 3A · Shared passage lookup, 3A follow-up · Reuse resolved book metadata, 3B · List source editing, 3C · Compatibility, Sidebar decisions (+4 more)
+Nodes (12): 3A follow-up · Reuse resolved book metadata, 3A · Shared passage lookup, 3B · List source editing, 3C · Compatibility, Adding to the current note, Maintenance decisions, Navigation and display, Phase handoff (+4 more)
 
 ### Community 21 - "Release and Repository Hygiene"
-Cohesion: 0.29
-Nodes (8): Release and repository hygiene, Workflow step: refresh Graphify after commit, Version metadata consistency, Graphify commit policy (Update generated Graphify map), BRAT deployment update after release, Artifacts not to commit (data.json, corpora, local Graphify state), GitHub CLI release dispatch (gh workflow run manual-release.yaml on master), Watch the release, fast-forward master and verify published assets
+Cohesion: 0.22
+Nodes (9): Artifacts not to commit (data.json, corpora, local Graphify state), BRAT deployment update after release, Commands, No Git operations without explicit request, GitHub CLI release dispatch (gh workflow run manual-release.yaml on master), Project, Release and repository hygiene, Watch the release, fast-forward master and verify published assets (+1 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.40
-Nodes (5): Compatibility contracts, Settings keys read by other tools, Preserve callout Markdown, scriptureList syntax, URI params, ScriptureAPI, API exposed only via plugin registry key, Vault-relative path normalization
+Cohesion: 0.29
+Nodes (7): API exposed only via plugin registry key, Compatibility contracts, Settings keys read by other tools, Never rename released command IDs, Preserve callout Markdown, scriptureList syntax, URI params, ScriptureAPI, Vault-relative path normalization, Commands
 
 ### Community 23 - "Bible Data Validation"
 Cohesion: 0.06
-Nodes (43): chapter, TranslationOption, BibleChapterNavigator, CachedTranslation, BibleDataLoader, BibleNoteChapterReference, getNoteEnabledTranslations(), normalizeNotesDirectory() (+35 more)
+Nodes (33): BibleChapterNavigator, TranslationSelectorModal, BibleNoteChapterReference, getBibleNoteChapterReference(), getBibleNoteTranslation(), getNoteEnabledTranslations(), isBibleNoteFile(), normalizeNotesDirectory() (+25 more)
 
 ### Community 24 - "Community 24"
 Cohesion: 0.40
-Nodes (5): Coding conventions, No innerHTML with variable data, Pure transformation, effects at boundaries, No Ramda or utility dependency for old convention, Preserve short view-loading delays
+Nodes (5): Coding conventions, No innerHTML with variable data, No Ramda or utility dependency for old convention, Pure transformation, effects at boundaries, Preserve short view-loading delays
+
+### Community 25 - "Community 25"
+Cohesion: 0.22
+Nodes (9): Architecture, Chapter navigator (frontmatter ID matching), Bible data loading and lookup modules, scripture-list-* modules, Sidebar view and sidebar-* modules, Verse display manager, Features, Sidebar (+1 more)
 
 ### Community 26 - "Plugin Manifest"
 Cohesion: 0.20
-Nodes (9): id, name, version, minAppVersion, description, author, authorUrl, fundingUrl (+1 more)
+Nodes (9): author, authorUrl, description, fundingUrl, id, isDesktopOnly, minAppVersion, name (+1 more)
 
 ### Community 28 - "Note Resolution and Display"
 Cohesion: 0.11
-Nodes (27): settings, ScriptureLinkResolution, VaultFilePath, LinkpathResolver, getNoteTranslations(), joinVaultPath(), getDefaultNoteTranslation(), getRequestedNoteTranslation() (+19 more)
+Nodes (26): getDefaultNoteTranslation(), getEffectiveLinkTargetTranslation(), getNoteTranslations(), getRequestedNoteTranslation(), getScriptureNoteTitle(), joinVaultPath(), LinkpathResolver, resolveExistingScriptureTarget() (+18 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.60
-Nodes (3): ScriptureSidebarUriRequest, isTrue(), parseScriptureSidebarUriRequest()
+Cohesion: 0.33
+Nodes (3): createSidebarHistory(), Location, john
+
+### Community 30 - "Community 30"
+Cohesion: 0.33
+Nodes (3): createReadingPreferences(), MODE_LABELS, Preferences
+
+### Community 31 - "Community 31"
+Cohesion: 0.47
+Nodes (3): EditorTarget, registerSidebarAdd(), setup()
+
+### Community 32 - "Community 32"
+Cohesion: 0.50
+Nodes (3): ChapterLink, BibleBook, BibleChapter
 
 ### Community 35 - "Compatibility Contracts"
-Cohesion: 0.08
-Nodes (24): Scripture for Obsidian, Features, Installation, From a release, Development, Configuration, Scripture sidebar, Links and consolidated notes (+16 more)
+Cohesion: 0.13
+Nodes (14): Configuration, Contract version 2, Contributing and releases, Development, From a release, Installation, Links and consolidated notes, Obsidian URI (+6 more)
 
 ### Community 39 - "Contributing Guide"
 Cohesion: 0.40
-Nodes (4): Contributing, Development, Reports and proposals, Release checks
+Nodes (4): Contributing, Development, Release checks, Reports and proposals
 
 ### Community 40 - "Sidebar Implementation Plan"
 Cohesion: 0.40
-Nodes (4): Scripture Sidebar Implementation Plan, Implementation checklist, Decided behavior, Compatibility and verification
+Nodes (4): Compatibility and verification, Decided behavior, Implementation checklist, Scripture Sidebar Implementation Plan
 
 ## Knowledge Gaps
 - **196 isolated node(s):** `{ version, minAppVersion }`, `lock`, `id`, `name`, `version` (+191 more)
@@ -211,17 +231,17 @@ Nodes (4): Scripture Sidebar Implementation Plan, Implementation checklist, Deci
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ScriptureSettings` connect `Bible Data Validation` to `Bible Data Loading`, `Chapter Translation Navigator`, `Plugin Lifecycle and Commands`, `Reference Formatting`, `Settings Tab and Dialogs`, `Reference-to-Wikilink Conversion`, `Settings Migration v2`, `Settings Definitions Tests`, `Community 18`, `Note Resolution and Display`?**
+- **Why does `ScriptureSettings` connect `Bible Data Validation` to `Bible Data Loading`, `Chapter Translation Navigator`, `Plugin Lifecycle and Commands`, `Reference Formatting`, `Settings Tab and Dialogs`, `Reference-to-Wikilink Conversion`, `Settings Migration v2`, `Community 15`, `Settings Definitions Tests`, `Note Resolution and Display`?**
   _High betweenness centrality (0.084) - this node is a cross-community bridge._
-- **Why does `ScriptureSidebarView` connect `Sidebar View` to `Plugin Lifecycle and Commands`, `Reference Formatting`, `Scripture List Source Editing`, `Sidebar Reference Input`, `Bible Data Validation`?**
+- **Why does `ScriptureSidebarView` connect `Sidebar View` to `Community 32`, `Chapter Translation Navigator`, `Plugin Lifecycle and Commands`, `Sidebar Reference Input`, `Community 15`, `Bible Data Validation`, `Community 29`, `Community 30`, `Community 31`?**
   _High betweenness centrality (0.079) - this node is a cross-community bridge._
-- **Why does `Architecture` connect `Bible Data Validation` to `Agent Workflow Rules`, `Settings Tab and Dialogs`, `Callout Formatter`?**
+- **Why does `Architecture` connect `Community 25` to `Reference Formatting`, `Settings Tab and Dialogs`, `Settings Migration v2`, `Agent Workflow Rules`, `Release and Repository Hygiene`, `Bible Data Validation`?**
   _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **What connects `{ version, minAppVersion }`, `lock`, `id` to the rest of the system?**
   _200 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Bible Data Loading` be split into smaller, more focused modules?**
-  _Cohesion score 0.07539450613676213 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08823529411764706 - nodes in this community are weakly interconnected._
 - **Should `Plugin Lifecycle and Commands` be split into smaller, more focused modules?**
-  _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08973172987974098 - nodes in this community are weakly interconnected._
 - **Should `Reference Formatting` be split into smaller, more focused modules?**
-  _Cohesion score 0.07656341320864991 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11666666666666667 - nodes in this community are weakly interconnected._
