@@ -665,6 +665,22 @@ body:not(.bible-text-justify) .bible .cm-line {
 	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
 
+.menu-item[data-section="scripture-translations"] {
+	min-height: 32px;
+	padding-inline: 12px;
+	font-size: 15px;
+}
+
+.menu-item[data-section="scripture-translations"] [aria-current="true"] {
+	font-weight: 700;
+}
+
+.is-mobile .menu-item[data-section="scripture-translations"] {
+	min-height: 44px;
+	padding-inline: 16px;
+	font-size: 18px;
+}
+
 .scripture-sidebar-chapters {
 	display: flex;
 	gap: var(--size-4-1);

@@ -421,11 +421,14 @@ export class ScriptureSidebarView extends ItemView {
 
 	private openTranslationMenu(button: HTMLButtonElement, translations: BibleTranslation[]): void {
 		this.disposeTranslationMenu();
-		const menu = new Menu();
+		const menu = new Menu().setUseNativeMenu(false).setNoIcon();
 		for (const translation of translations) {
+			const title = button.ownerDocument.createDocumentFragment();
+			const label = title.createSpan({ text: translation.name });
+			if (translation.name === this.state.translation) label.setAttribute('aria-current', 'true');
 			menu.addItem(item => item
-				.setTitle(translation.name)
-				.setChecked(translation.name === this.state.translation)
+				.setSection('scripture-translations')
+				.setTitle(title)
 				.onClick(() => this.selectTranslation(translation.name)));
 		}
 
