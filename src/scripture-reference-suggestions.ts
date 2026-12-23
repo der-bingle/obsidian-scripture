@@ -1,5 +1,6 @@
 import {
 	PassageReference,
+	books_ordered,
 	detectBookCode,
 	detectReferences,
 	getChapterNumbers,
@@ -18,7 +19,12 @@ export const getScriptureReferenceSuggestions = (
 	limit = SCRIPTURE_REFERENCE_SUGGESTION_LIMIT,
 ): ScriptureReferenceSuggestion[] => {
 	const trimmedQuery = query.trim();
-	if (!trimmedQuery || trimmedQuery === canonicalReference.trim() || limit <= 0) return [];
+	if (limit <= 0) return [];
+	if (!trimmedQuery) return books_ordered.map(code => {
+		const ref = new PassageReference(code);
+		return { reference: ref.getBookName(), ref };
+	});
+	if (trimmedQuery === canonicalReference.trim()) return [];
 
 	const detectedReference = Array.from(detectReferences(trimmedQuery))[0]?.ref;
 	if (detectedReference) {
@@ -31,8 +37,9 @@ export const getScriptureReferenceSuggestions = (
 	const bookCode = detectBookCode(trimmedQuery);
 	if (!bookCode) return [];
 
+	// Choosing a book inserts a space, ready for either a tap or a chapter number.
 	return getChapterNumbers(bookCode)
-		.slice(0, limit)
+		.slice(0, query.endsWith(' ') ? undefined : limit)
 		.map(chapter => {
 			const ref = new PassageReference(bookCode, chapter);
 			return {

@@ -1,8 +1,6 @@
 import { AbstractInputSuggest, App } from 'obsidian';
-import {
-	SCRIPTURE_REFERENCE_SUGGESTION_LIMIT,
-	getScriptureReferenceSuggestions,
-} from './scripture-reference-suggestions';
+import { getChapterNumbers } from 'scripture-references';
+import { getScriptureReferenceSuggestions } from './scripture-reference-suggestions';
 import type { ScriptureReferenceSuggestion } from './scripture-reference-suggestions';
 
 type NavigateToReference = (reference: string) => void | Promise<void>;
@@ -21,7 +19,7 @@ export class ScriptureReferenceInputSuggest extends AbstractInputSuggest<Scriptu
 		private readonly onInputValueChange: () => void,
 	) {
 		super(app, inputEl);
-		this.limit = SCRIPTURE_REFERENCE_SUGGESTION_LIMIT;
+		this.limit = 0; // Book and chapter browsing can exceed the default 100 rows.
 		this.handleKeyDown = event => this.onInputKeyDown(event);
 		this.handleKeyUp = event => this.onInputKeyUp(event);
 		this.inputEl.addEventListener('keydown', this.handleKeyDown, true);
@@ -32,13 +30,13 @@ export class ScriptureReferenceInputSuggest extends AbstractInputSuggest<Scriptu
 		this.visibleSuggestions = getScriptureReferenceSuggestions(
 			query,
 			this.getCanonicalReference(),
-			this.limit,
 		);
 		this.suggestionElements.clear();
 		return this.visibleSuggestions;
 	}
 
 	renderSuggestion(suggestion: ScriptureReferenceSuggestion, el: HTMLElement): void {
+		el.toggleClass('scripture-sidebar-testament-start', suggestion.ref.type === 'book' && suggestion.ref.book === 'mat');
 		el.createDiv({
 			cls: 'scripture-sidebar-reference-suggestion',
 			text: suggestion.reference,
@@ -47,8 +45,16 @@ export class ScriptureReferenceInputSuggest extends AbstractInputSuggest<Scriptu
 	}
 
 	selectSuggestion(suggestion: ScriptureReferenceSuggestion): void {
+		if (suggestion.ref.type === 'book' && getChapterNumbers(suggestion.ref.book).length > 1) {
+			this.setValue(suggestion.reference + ' ');
+			this.inputEl.focus();
+			this.inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+			return;
+		}
 		this.close();
-		void this.navigateToReference(suggestion.reference);
+		// The free-text parser needs a verse number even for single-chapter books.
+		const reference = suggestion.ref.type === 'book' ? suggestion.reference + ' 1' : suggestion.reference;
+		void this.navigateToReference(reference);
 	}
 
 	destroy(): void {

@@ -103,6 +103,7 @@ export class ScriptureSidebarView extends ItemView {
 			copy: action => void this.copy(action),
 			clear: () => this.contentEl.ownerDocument.getSelection()?.removeAllRanges(),
 			openFromClipboard: this.callbacks.onOpenFromClipboard,
+			addToMenu: menu => this.listAction.addToMenu(menu),
 			openSettings: this.callbacks.onOpenSettings,
 		});
 		this.listAction = registerSidebarAdd(this, this.app, this.actions.add, () => {
@@ -406,7 +407,13 @@ export class ScriptureSidebarView extends ItemView {
 			input.blur();
 		});
 		input.addEventListener('input', () => this.syncReferenceInputSize(input));
-		input.addEventListener('focus', () => this.disposeTranslationMenu());
+		input.addEventListener('focus', () => {
+			this.disposeTranslationMenu();
+			if (input.value && input.value === input.dataset.canonicalReference) {
+				input.placeholder = input.value;
+				input.value = '';
+			}
+		});
 		input.addEventListener('blur', () => this.restoreCanonicalReference(input));
 		this.syncReferenceInputSize(input);
 		this.referenceSuggest = new ScriptureReferenceInputSuggest(
@@ -467,6 +474,7 @@ export class ScriptureSidebarView extends ItemView {
 	private restoreCanonicalReference(input: HTMLInputElement): void {
 		const canonicalReference = input.dataset.canonicalReference;
 		if (canonicalReference) input.value = canonicalReference;
+		input.placeholder = 'Enter a Scripture reference';
 		this.syncReferenceInputSize(input);
 	}
 

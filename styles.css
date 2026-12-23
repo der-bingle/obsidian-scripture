@@ -628,6 +628,10 @@ body:not(.bible-text-justify) .bible .cm-line {
 	pointer-events: none;
 }
 
+.suggestion-item.scripture-sidebar-testament-start {
+	border-top: 1px solid var(--background-modifier-border);
+}
+
 .scripture-sidebar-reference-suggestion {
 	display: flex;
 	align-items: center;

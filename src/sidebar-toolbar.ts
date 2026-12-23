@@ -7,6 +7,7 @@ interface ToolbarActions {
 	copy: (action: CopyAction) => void;
 	clear: () => void;
 	openFromClipboard: () => Promise<void>;
+	addToMenu: (menu: Menu) => void;
 	openSettings: () => void;
 }
 
@@ -32,14 +33,13 @@ export const createSidebarToolbar = (parent: HTMLElement, viewport: HTMLElement,
 	const callout = button('Copy Scripture callout', { text: 'Callout' }, () => actions.copy('callout'));
 	const reference = button('Copy plain reference', { text: 'Ref' }, () => actions.copy('reference'));
 	const link = button('Copy chapter link', { icon: 'link' }, () => actions.copy('link'));
-	const add = button('Add to Scripture list', { icon: 'list-plus' });
+	const clipboard = button('Open sidebar from clipboard', { icon: 'clipboard-paste' }, () => void actions.openFromClipboard());
+	const add = button('Add to Scripture list', { text: 'Add' });
 	link.addClass('scripture-sidebar-fixed');
-	add.addClass('scripture-sidebar-fixed');
 	add.disabled = true;
 	const more = button('More actions', { icon: 'ellipsis' }, () => {
 		const menu = new Menu();
-		menu.addItem(item => item.setTitle('Open sidebar from clipboard').setIcon('clipboard-paste')
-			.onClick(actions.openFromClipboard));
+		actions.addToMenu(menu);
 		menu.addItem(item => item.setTitle('Scripture settings').setIcon('settings').onClick(actions.openSettings));
 		const rect = more.getBoundingClientRect();
 		menu.showAtPosition({ x: rect.left, y: rect.top }, more.ownerDocument);
@@ -59,14 +59,12 @@ export const createSidebarToolbar = (parent: HTMLElement, viewport: HTMLElement,
 		status.hidden = hideStatus;
 		const selected = !hideStatus;
 		bar.setAttribute('aria-label', selected ? 'Selected passage actions' : 'Reading actions');
-		for (const control of [back, forward, preferences, more]) control.hidden = selected;
-		for (const control of [text, callout, reference, clear]) control.hidden = !selected;
+		for (const control of [back, forward, preferences, clipboard, more]) control.hidden = selected;
+		for (const control of [text, callout, reference, add, clear]) control.hidden = !selected;
 		if (selected) {
 			link.setText('Link');
-			add.setText('Add');
 		} else {
 			setIcon(link, 'link');
-			setIcon(add, 'list-plus');
 		}
 	};
 	setSelection('');

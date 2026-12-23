@@ -8,9 +8,21 @@ const referencesFor = (input: string, canonicalReference = 'Luke 15'): string[] 
 	getScriptureReferenceSuggestions(input, canonicalReference).map(suggestion => suggestion.reference);
 
 describe('Scripture reference suggestions', () => {
-	it('returns no suggestions for empty or unchanged canonical input', () => {
-		expect(referencesFor('')).toEqual([]);
-		expect(referencesFor('   ')).toEqual([]);
+	it('lists all books in Bible order before typing', () => {
+		const books = referencesFor('');
+		expect(books).toHaveLength(66);
+		expect(books.slice(0, 3)).toEqual(['Genesis', 'Exodus', 'Leviticus']);
+		expect(books.at(-1)).toBe('Revelation');
+		expect(referencesFor('   ')).toEqual(books);
+	});
+
+	it('offers every chapter after choosing a book', () => {
+		expect(referencesFor('Psalms ')).toHaveLength(150);
+		expect(referencesFor('Psalms ').at(-1)).toBe('Psalms 150');
+		expect(referencesFor('1 John ')).toHaveLength(5);
+	});
+
+	it('skips unchanged canonical input', () => {
 		expect(referencesFor('Luke 15')).toEqual([]);
 	});
 

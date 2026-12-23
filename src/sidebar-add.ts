@@ -1,6 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { editorInfoField, MarkdownView, Notice, setTooltip } from 'obsidian';
-import type { App, Component, Editor, TFile, Workspace, WorkspaceLeaf } from 'obsidian';
+import type { App, Component, Editor, Menu, TFile, Workspace, WorkspaceLeaf } from 'obsidian';
 import { planSidebarListAddition } from './scripture-list-source';
 
 interface EditorTarget {
@@ -149,9 +149,7 @@ export const registerSidebarAdd = (
 		if (button.disabled) new Notice(reason);
 	});
 	owner.registerDomEvent(button, 'pointercancel', () => { pressed = null; });
-	owner.registerDomEvent(button, 'click', event => {
-		const press = event.detail ? pressed : null;
-		pressed = null;
+	const add = (press: typeof pressed) => {
 		const passage = getReference();
 		const reference = passage?.entry ?? null;
 		if (press && press.reference !== reference) {
@@ -184,6 +182,19 @@ export const registerSidebarAdd = (
 		} else {
 			new Notice(`Added ${passage.label} to ${expected.file.basename}`);
 		}
+	};
+	owner.registerDomEvent(button, 'click', event => {
+		const press = event.detail ? pressed : null;
+		pressed = null;
+		add(press);
 	});
-	return { refresh, updateLabel };
+	const addToMenu = (menu: Menu) => {
+		refresh();
+		const passage = getReference();
+		const snapshot = { target, reference: passage?.entry ?? null };
+		const title = target && passage ? `Add ${passage.label} to ${target.file.basename}` : `Add to Scripture list · ${reason}`;
+		menu.addItem(item => item.setTitle(title).setIcon('list-plus').setDisabled(!target)
+			.onClick(() => add(snapshot)));
+	};
+	return { refresh, updateLabel, addToMenu };
 };

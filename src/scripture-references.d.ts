@@ -35,6 +35,7 @@ declare module 'scripture-references' {
     toString(verseSep?: string, rangeSep?: string): string;
   }
 
+  export const books_ordered: string[];
   export const book_names_english: Record<string, string>;
   export const book_abbrev_english: Record<string, string> | Array<string | [string, string] | { name?: string; book?: string; title?: string; full?: string; long?: string; abbrev?: string; abbreviation?: string; abbr?: string; short?: string }>;
 }
