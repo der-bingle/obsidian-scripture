@@ -1,7 +1,12 @@
 import type { BibleVerseData } from './types';
 
 // Render prose paragraphs and poetry stanzas using the translation's structure.
-export const renderScripturePassage = (container: HTMLElement, verses: BibleVerseData[]): void => {
+export const renderScripturePassage = (container: HTMLElement, verses: BibleVerseData[], heading?: string[] | null): void => {
+	const headingText = heading?.join(' ').trim();
+	if (headingText) {
+		container.createEl('p', { cls: 'scripture-sidebar-chapter-heading' })
+			.createSpan({ cls: 'chapter-heading', text: headingText });
+	}
 	let proseBlock: HTMLParagraphElement | null = null;
 	let poetryBlock: HTMLElement | null = null;
 	for (const verse of verses) {

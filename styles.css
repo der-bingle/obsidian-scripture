@@ -401,7 +401,8 @@ body {
 }
 
 /* ‼️ INTRODUCTORY CHAPTER NOTES (mainly Psalms) */
-.bible .chapter-heading {
+.bible .chapter-heading,
+.scripture-sidebar-chapter-heading .chapter-heading {
     font-family: var(--bible-chapter-heading-font);
     font-size: var(--bible-chapter-heading-size);
     color: var(--text-muted);
@@ -869,6 +870,11 @@ body:not(.bible-text-justify) .bible .cm-line {
 
 .scripture-sidebar-paragraph {
 	position: relative;
+	margin-inline-start: var(--scripture-reading-gutter, 0);
+	margin-block: 0 var(--scripture-sidebar-paragraph-spacing);
+}
+
+.scripture-sidebar-chapter-heading {
 	margin-inline-start: var(--scripture-reading-gutter, 0);
 	margin-block: 0 var(--scripture-sidebar-paragraph-spacing);
 }

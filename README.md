@@ -90,6 +90,8 @@ Translation data uses this shape:
 }
 ```
 
+For a chapter with a superscription, put its text in the optional chapter-level `heading` array of strings. The sidebar displays it above the numbered verses.
+
 Bible chapter notes are recognized by their configured directory. Translation switching uses a frontmatter `id` such as `JHN.003` to locate the same chapter in another translation.
 
 ### Scripture sidebar

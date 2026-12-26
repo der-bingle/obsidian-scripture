@@ -51,7 +51,8 @@ export const registerScriptureHover = (
 			void dataLoader.loadTranslation(translation).then(data => {
 				if (current !== popover || popover.state === 3) return;
 				const book = data?.books.find(book => book.id === chapter.bookId);
-				const verses = book?.chapters.find(item => item.chapter === chapter.chapter)?.verses
+				const readingChapter = book?.chapters.find(item => item.chapter === chapter.chapter);
+				const verses = readingChapter?.verses
 					.filter(verse => !subpath || (verse.verse >= range.start && verse.verse <= range.end));
 				content.empty();
 				const suffix = !subpath ? '' : `:${range.start}${range.end > range.start ? `–${range.end}` : ''}`;
@@ -63,7 +64,7 @@ export const registerScriptureHover = (
 				const settings = getSettings();
 				const numbers = `bible-numbers-${settings.readingVerseNumbers}`;
 				const passage = content.createDiv({ cls: ['scripture-hover-passage', 'scripture-sidebar-reading', numbers] });
-				renderScripturePassage(passage, verses);
+				renderScripturePassage(passage, verses, subpath ? undefined : readingChapter?.heading);
 			}).catch(error => {
 				console.error('Unable to load Scripture hover preview:', error);
 				if (current === popover && popover.state !== 3) content.setText('Unable to load passage.');

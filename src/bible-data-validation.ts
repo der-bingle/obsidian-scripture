@@ -57,6 +57,9 @@ export const validateBibleData = (data: unknown): BibleDataValidationResult => {
 			if (!isPositiveInteger(rawChapter.chapter)) return invalid(`${chapterPath}.chapter must be a positive integer`);
 			if (!isNonNegativeInteger(rawChapter.verseCount)) return invalid(`${chapterPath}.verseCount must be a non-negative integer`);
 			if (!isNonNegativeInteger(rawChapter.wordCount)) return invalid(`${chapterPath}.wordCount must be a non-negative integer`);
+			if (rawChapter.heading != null && (!Array.isArray(rawChapter.heading) || !rawChapter.heading.every(value => typeof value === 'string'))) {
+				return invalid(`${chapterPath}.heading must contain only strings`);
+			}
 			if (!Array.isArray(rawChapter.verses)) return invalid(`${chapterPath}.verses must be an array`);
 			if (rawChapter.verseCount !== rawChapter.verses.length) {
 				return invalid(`${chapterPath}.verseCount does not match verses.length`);

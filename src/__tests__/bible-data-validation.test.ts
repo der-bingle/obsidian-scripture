@@ -33,6 +33,14 @@ describe('Bible data validation', () => {
 		expect(validateBibleData(validBible)).toEqual({ isValid: true });
 	});
 
+	it('accepts an optional chapter heading made up of strings', () => {
+		const bible = structuredClone(validBible);
+		Object.assign(bible.books[0]!.chapters[0]!, { heading: ['Chapter title'] });
+		expect(validateBibleData(bible)).toEqual({ isValid: true });
+		Object.assign(bible.books[0]!.chapters[0]!, { heading: [123] });
+		expect(validateBibleData(bible).errorMessage).toContain('heading must contain only strings');
+	});
+
 	it('reports a precise nested mismatch', () => {
 		const invalid = structuredClone(validBible);
 		invalid.books[0]!.chapters[0]!.verses[0]!.chapter = 4;

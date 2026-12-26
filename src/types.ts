@@ -31,6 +31,7 @@ export interface BibleChapter {
 	chapter: number;
 	verseCount: number;
 	wordCount: number;
+	heading?: string[] | null;
 	verses: BibleVerseData[];
 }
 

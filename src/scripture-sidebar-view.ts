@@ -314,7 +314,7 @@ export class ScriptureSidebarView extends ItemView {
 		const adjacent = this.getAdjacentChapters(bibleData, book, chapter);
 		this.createChapterLinks(adjacent);
 		const readingContent = readingEl.createDiv({ cls: 'scripture-sidebar-reading-content' });
-		renderScripturePassage(readingContent, chapter.verses);
+		renderScripturePassage(readingContent, chapter.verses, chapter.heading);
 		this.createChapterLinks(adjacent);
 		this.scrollPastEndEl = readingEl.createDiv({
 			cls: 'scripture-sidebar-scroll-past-end',
