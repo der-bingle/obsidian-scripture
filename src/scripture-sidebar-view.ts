@@ -67,8 +67,24 @@ export class ScriptureSidebarView extends ItemView {
 		return SCRIPTURE_SIDEBAR_VIEW_TYPE;
 	}
 
+	private displayText = 'Scripture sidebar';
+
 	getDisplayText(): string {
-		return 'Scripture sidebar';
+		return this.displayText;
+	}
+
+	private refreshTabTitle(): void {
+		const { leftSplit, rightSplit } = this.app.workspace;
+		const root = this.leaf.getRoot();
+		const reference = this.referenceInputEl.dataset.canonicalReference;
+		const title = reference && root !== leftSplit && root !== rightSplit
+			? `${reference}, ${this.translationButton.textContent}`
+			: 'Scripture sidebar';
+		if (title === this.displayText) return;
+		this.displayText = title;
+		// Obsidian caches the tab label and doesn't expose its refresh in the public types.
+		const leaf = this.leaf as WorkspaceLeaf & { updateHeader?: () => void };
+		leaf.updateHeader?.();
 	}
 
 	getIcon(): string {
@@ -132,6 +148,7 @@ export class ScriptureSidebarView extends ItemView {
 		if (ViewResizeObserver) {
 			this.scrollPastEndObserver = new ViewResizeObserver(() => this.onResize());
 		}
+		this.registerEvent(this.app.workspace.on('layout-change', () => this.refreshTabTitle()));
 		await this.render(false);
 	}
 
@@ -304,6 +321,7 @@ export class ScriptureSidebarView extends ItemView {
 		const canonicalReference = `${book.title} ${chapter.chapter}`;
 		referenceInput.value = canonicalReference;
 		referenceInput.dataset.canonicalReference = canonicalReference;
+		this.refreshTabTitle();
 		this.syncReferenceInputSize(referenceInput);
 
 		this.chapter = chapter;
@@ -566,6 +584,7 @@ export class ScriptureSidebarView extends ItemView {
 	}
 
 	private renderEmpty(message: string): void {
+		this.refreshTabTitle();
 		this.readingEl.addClass('scripture-sidebar-empty');
 		this.readingEl
 			.createDiv({ cls: 'scripture-sidebar-reading-content' })
